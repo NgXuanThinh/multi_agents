@@ -1,0 +1,19 @@
+# Agent task scratchpads and local state
+.agent/tasks/
+
+# Node / JS dependencies and artifacts
+node_modules/
+dist/
+build/
+coverage/
+
+# Python virtualenvs and caches
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# General IDE & OS files
+.DS_Store
+Thumbs.db
