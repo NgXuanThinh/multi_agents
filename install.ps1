@@ -2,6 +2,7 @@
 [CmdletBinding(DefaultParameterSetName = "Project")]
 param (
     [Parameter(ParameterSetName = "Project", Mandatory = $true, Position = 0)]
+    [Alias("TargetObject", "Target", "Project")]
     [string]$TargetProject,
 
     [Parameter(ParameterSetName = "Global", Mandatory = $true)]
