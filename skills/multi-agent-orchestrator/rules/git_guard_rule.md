@@ -4,20 +4,21 @@
 Deterministically enforce file boundaries and prevent hallucinations across subagent roles using native Git CLI.
 
 ## 2. Per-Turn Commit Protocol
-After every subagent turn, the Manager stages all modified and untracked files and commits:
+Prior to the first subagent turn, if the workspace contained uncommitted files that the user chose to include in the task, the Manager commits them as `base: pre-task workspace state` on `agent/<task_id>`.
+
+After every subsequent subagent turn, the Manager stages all modified and untracked files and commits:
 ```bash
 git add -A
 git commit -m "<role>:<state>:r<round>"
 git diff --name-only HEAD~1 HEAD
 ```
-Because `.agent/tasks/` is in `.gitignore`, task artifacts never pollute these diffs. Each commit isolates exactly one role's work, providing exact attribution.
+Because `.agent/tasks/` is in `.gitignore`, task artifacts never pollute these diffs. Each commit isolates exactly one role's work relative to `HEAD~1`, providing exact attribution and preserving the user's initial code.
 
 ## 3. Role Path Matrix
 | Role | Permitted Modifications | Strictly Forbidden Paths |
 | :--- | :--- | :--- |
-| **Senior Dev** (`IMPLEMENTATION`, `FIX`) | Files matching `paths.src_globs` | `paths.test_globs`, shared configs, manifests, CI |
-| **Senior Dev** (`CONTRACT`, or `TEST_AUTHORING` when QA is off) | Contract paths and stubs; `test_globs` during test phase only | Everything else |
-| **QA** (`TEST_AUTHORING`, `FIX`) | Files matching `paths.test_globs` | `paths.src_globs`, manifests, CI, contract paths |
+| **Senior Dev** (`IMPLEMENTATION`, `FIX`, `CONTRACT`) | Files matching `paths.src_globs`, interface stubs | `paths.test_globs` (Senior Dev is NOT a tester), shared configs, manifests, CI |
+| **QA** (`TEST_AUTHORING`, `FIX`) | Files matching `paths.test_globs`, test harnesses | `paths.src_globs` (QA is NOT a code author), manifests, CI, contract paths |
 | **Researcher / Tech Lead** | `.agent/tasks/**` only | Any tracked repository file |
 | **Manager** | Manifests and lockfiles in `DEP_SETUP` only | Everything else |
 

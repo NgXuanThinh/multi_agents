@@ -1,30 +1,30 @@
 # Agent Selection, Presets & Absorption Rules (v6.2)
 
 ## 1. Agent Groups
-| Group | Agent | Reason |
+| Group | Agent | Role & Duty |
 | :--- | :--- | :--- |
-| **Required** | `Senior Dev` | Writes production code and implementation plans |
-| **Required** | `Tech Lead` | Non-negotiable evidence gatekeeper: audits plans/diffs, anti-hallucination check |
-| **Optional** | `QA` | Separation of duties between code author and test author |
-| **Optional** | `Researcher` | External technology research or deep codebase investigation |
-| **Always On** | `Manager` | Host session agent; controls state, gates, and diff guards |
+| **Required** | `Senior Dev` | **Code Author:** Implementation planning (`dev_plan_r<N>.md`) & production code. NEVER writes tests. |
+| **Required** | `QA` | **Test Engineer:** Test planning (`test_plan_r<N>.md`), test authoring, red-check. NEVER writes production code. |
+| **Required** | `Tech Lead` | **Devil's Advocate:** Architecture review, blocker evidence verification, dispute arbitrator. |
+| **Optional** | `Researcher` | **Reconnaissance:** External technology research or deep codebase root-cause investigation. |
+| **Always On** | `Manager` | **Dispatcher & Guard:** Host session coordinator, state tracking, git diff guard. NEVER inspects code. |
 
 ## 2. Presets
-| Preset | Active Agents | Web Search | Recommended Use |
-| :--- | :--- | :--- | :--- |
-| **`Quick`** | Dev, Tech Lead | OFF | Small, low-risk single-file edits |
-| **`Bugfix`** | Dev, Tech Lead, QA | OFF | Fixing a defect with a regression test (Root Cause Report) |
-| **`Feature`** | Dev, Tech Lead, QA, Researcher (Investigator) | OFF | Internal feature or architectural refactor |
-| **`Dependency`** | Dev, Tech Lead, QA, Researcher (Tech Evaluator) | ON (Scoped) | New or upgraded package, external API integration |
+| Preset | Active Agents | Description |
+| :--- | :--- | :--- |
+| **`Standard Code Change`** | Senior Dev, Tech Lead, QA | Default for all bugfixes, features, refactors (strict TDD red-to-green). |
+| **`Deep Investigation`** | Senior Dev, Tech Lead, QA + Researcher (Investigator) | Complex bugs needing deep codebase log/blame traces before planning. |
+| **`External Dependency`** | Senior Dev, Tech Lead, QA + Researcher (Tech Evaluator) | New or upgraded external libraries requiring CVE/license audits. |
+| **`Investigation Only`** | Researcher (or Tech Lead) | Pure root-cause analysis (`root_cause_r1.md`), zero code changes. |
 
-## 3. Absorption Rules (Who Covers a Skipped Agent)
-| Skipped Agent | Covered By | Mandatory Invariant Rules | What the User Loses (Shown at Selection) |
-| :--- | :--- | :--- | :--- |
-| **Researcher** | `Tech Lead` | Writes codebase Root Cause Report. No web access. New dependency requires `DEP_REQUEST`. | Independent multi-round technology exploration and deep package surveys. |
-| **QA** | `Senior Dev` | Dev writes tests in a separate commit *before* any `src/` changes. Tests frozen after red-check. Tech Lead reviews tests for vacuity. | Separation of duties: Dev may write tests that conform to its own code assumptions. |
-| **Both** | `Dev` + `Tech Lead` | Both sets of rules apply, plus a minimal UAC. | Both losses above. |
+## 3. Absorption Rules (Only Researcher Can Be Skipped)
+Because `Senior Dev`, `Tech Lead`, and `QA` form the non-negotiable core, **neither Senior Dev nor QA can ever be skipped or absorb each other's duties**. Senior Dev NEVER writes tests, and QA NEVER writes production code.
 
-## 4. Researcher Operational Modes
+| Skipped Agent | Covered By | Mandatory Invariant Rules | What the User Loses |
+| :--- | :--- | :--- | :--- |
+| **Researcher** | `Tech Lead` | Tech Lead writes codebase Root Cause Report (`root_cause_r1.md`). Strictly no web access. | Multi-round web surveys of external packages. |
+
+## 4. Researcher Operational Modes (When Enabled)
 When enabled, the Researcher operates in one of two modes:
 1. **`Investigator` Mode (Bugfix, Internal Feature, Refactor):**
    - Codebase analysis only. **Zero web search**.
@@ -34,24 +34,19 @@ When enabled, the Researcher operates in one of two modes:
    - Web search enabled, scoped to the approved library/topic.
    - Deliverable: `research_r<N>.md` with ROI table, $< 50$ LOC necessity check, license, and CVE audit.
 
-## 5. Selection Heuristics & Signals
-The Manager selects the default preset using these signals:
-- **`fix`, `bug`, `error`, `crash`, `leak`, `regression`:** $\to$ **`Bugfix`** preset (Researcher OFF).
-- **Names library, SDK, API, or asks for integration:** $\to$ **`Dependency`** preset (Researcher ON - Tech Evaluator).
-- **Touches shared modules or $> 3$ files:** $\to$ **`Feature`** preset (QA ON, Researcher ON - Investigator).
-- **Single file, no public signature change:** $\to$ **`Quick`** preset allowed.
-- **Security, auth, payments, migrations:** $\to$ QA ON and Tech Lead review depth raised.
+## 5. Agent Selection via Explicit User Confirmation (No Keyword Guessing)
+- **Zero Automatic Guessing:** The Manager MUST NOT attempt to deduce the preset or agents based on keyword regexes. Automatic keyword matching causes misclassifications.
+- **Direct Consultation:** In Phase 2, the Manager confirms agent configuration with the user via `ask_question`. `Senior Dev`, `Tech Lead`, and `QA` are always active for code modifications; the only toggle is whether to include `Researcher`.
+- The user selects the desired team configuration explicitly.
 
-## 6. Interactive Selection Prompt
-Before Phase 1 finishes, Manager prompts user via `ask_question`:
-1. Guess of `task_type` with one-line rationale.
-2. Required agents (locked): `Senior Dev`, `Tech Lead`.
-3. Recommended preset and toggles for `QA` and `Researcher`.
-4. "What you lose" notice for any OFF agent.
-5. If user chooses "default", proceed with recommendation.
+## 6. Interactive Selection Modal
+Manager invokes `ask_question` with options:
+1. "Standard Team (Senior Dev + Tech Lead + QA) [Recommended for code changes]"
+2. "Full Team (Senior Dev + Tech Lead + QA + Researcher) [Recommended for complex investigations or new dependencies]"
+3. "Investigation Only (Researcher/Lead analyzes root cause first; no code changes yet)"
 
 ## 7. Lifecycle Rules
 - Selection is **locked** at `USER_PLAN_APPROVAL`. Later changes require explicit user re-approval.
-- Adding an agent mid-task is allowed (e.g., turning on Researcher after `DEP_REQUEST`). Log to `events.log`.
+- Adding Researcher mid-task is allowed (e.g., turning on Researcher after `DEP_REQUEST`). Log to `events.log`.
 - Removing an agent after its first phase has started is strictly forbidden.
-- Invalid selections (disabling Senior Dev or Tech Lead) are rejected by Manager.
+- Any attempt to disable Senior Dev, Tech Lead, or QA on a code modification task is rejected.
