@@ -100,9 +100,9 @@ Bifurcated based on selected `research_mode`:
 
 ## 9. Phase 6: PLANNING_LOOP (Cap 3 Rounds)
 Sequential drafting inside each round:
-1. `DEV_PLAN_DRAFT` (Senior Dev): `dev_plan_r<N>.md` with components, signatures, file list (must match `src_globs`), edge cases.
-2. `TESTER_PLAN_DRAFT` (QA, or Dev if QA is off): `test_plan_r<N>.md` with UAC test matrix, boundary/negative cases, file list (must match `test_globs`), and tags (`new` vs `characterization`).
-3. `PLAN_REVIEW` (Tech Lead): `review_planning_r<N>.md` with evidence-backed issues.
+1. `DEV_PLAN_DRAFT` (Senior Dev): `dev_plan_r<N>.md` focusing strictly on code architecture, components, signatures, and file list (must match `src_globs`). Senior Dev NEVER writes test plans.
+2. `TESTER_PLAN_DRAFT` (QA): `test_plan_r<N>.md` authored exclusively by QA, detailing UAC test matrix, boundary/negative cases, file list (must match `test_globs`), and tags (`new` vs `characterization`).
+3. `PLAN_REVIEW` (Tech Lead): `review_planning_r<N>.md` auditing both Dev's code plan and QA's test plan with evidence-backed issues.
 4. `PLAN_TRIAGE` (Manager):
    - Blockers require verifiable evidence per [Evidence Rule](./evidence_rule.md).
    - Run Reference Check (Section 5 of Git Guard Rule).
@@ -117,7 +117,7 @@ Sequential drafting inside each round:
 ---
 
 ## 11. Phase 8: TEST_AUTHORING, RED_CHECK, TEST_FREEZE
-- **Owner:** QA (or Dev in a separate commit if QA is off). Dev does not touch `src/`.
+- **Owner:** QA exclusively. Senior Dev NEVER authors or touches test files.
 - Write tests matching `test_globs`. Tag each `new` or `characterization`.
 - Run native red-check per [Dynamic Harness Rule](./dynamic_harness_rule.md).
 - Commit: `git commit -m "test(qa): add red tests"`.

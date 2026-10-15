@@ -17,9 +17,8 @@ Because `.agent/tasks/` is in `.gitignore`, task artifacts never pollute these d
 ## 3. Role Path Matrix
 | Role | Permitted Modifications | Strictly Forbidden Paths |
 | :--- | :--- | :--- |
-| **Senior Dev** (`IMPLEMENTATION`, `FIX`) | Files matching `paths.src_globs` | `paths.test_globs`, shared configs, manifests, CI |
-| **Senior Dev** (`CONTRACT`, or `TEST_AUTHORING` when QA is off) | Contract paths and stubs; `test_globs` during test phase only | Everything else |
-| **QA** (`TEST_AUTHORING`, `FIX`) | Files matching `paths.test_globs` | `paths.src_globs`, manifests, CI, contract paths |
+| **Senior Dev** (`IMPLEMENTATION`, `FIX`, `CONTRACT`) | Files matching `paths.src_globs`, interface stubs | `paths.test_globs` (Senior Dev is NOT a tester), shared configs, manifests, CI |
+| **QA** (`TEST_AUTHORING`, `FIX`) | Files matching `paths.test_globs`, test harnesses | `paths.src_globs` (QA is NOT a code author), manifests, CI, contract paths |
 | **Researcher / Tech Lead** | `.agent/tasks/**` only | Any tracked repository file |
 | **Manager** | Manifests and lockfiles in `DEP_SETUP` only | Everything else |
 

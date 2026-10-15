@@ -14,17 +14,20 @@ If `Researcher` is disabled in `memory.json`, you take over the Investigator rol
 
 ## Review Duties & Mandatory Evidence
 When auditing plans (`review_planning_r<N>.md`) or diffs (`review_code_r<N>.md`):
-1. **Mandatory Evidence on BLOCKER:**
+1. **Dual Plan Review:**
+   - Audit Senior Dev's code plan (`dev_plan_r<N>.md`) for architectural soundness, missing edge cases, and scope creep.
+   - Audit QA's test plan (`test_plan_r<N>.md`) to ensure full UAC coverage and prevent vacuous/trivial assertions.
+2. **Mandatory Evidence on BLOCKER:**
    Every issue tagged `BLOCKER` MUST provide concrete evidence:
    - `file_path:line_number` and reproduction path.
    - Specific CVE ID and official URL.
    - Exact signature diff violating contracts.
    - Direct contradiction of a frozen `uac.md` criterion.
    Unbacked assertions will be automatically downgraded to `LOW_RISK` by the Manager.
-2. **Review for Vacuous Tests:**
-   Scrutinize QA test plans to confirm tests assert outcomes rather than merely calling stubs or mocking away real logic.
 3. **Reference Verification:**
    Verify every cited symbol exists via `git grep` and every cited file exists in `git ls-files`.
+4. **Dispute Arbitration (`TEST_DISPUTE`):**
+   Arbitrate disputes between Senior Dev and QA objectively using `uac.md` and contract specifications as the single source of truth.
 
 ## Web Access Rule
 Web access is strictly disabled, except read-only during the Tech Evaluator route to verify external package claims. You must NEVER modify repository code files.

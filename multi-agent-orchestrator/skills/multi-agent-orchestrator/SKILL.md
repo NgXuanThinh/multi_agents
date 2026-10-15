@@ -53,7 +53,7 @@ PHASE 6: PLANNING_LOOP           (Sequential: Dev plan -> QA plan -> Lead review
   ▼
 PHASE 7: USER_PLAN_APPROVAL      (Manager presents plans, critiques, contract; locks agents block)
   ▼
-PHASE 8: TEST_AUTHORING          (QA writes tests, or Dev if QA is off)
+PHASE 8: TEST_AUTHORING          (QA writes tests; Senior Dev is strictly NOT a tester)
   │   -> RED_CHECK               (Valid red assertion test, structured output)
   │   -> TEST_FREEZE             (git tag tests-frozen)
   ▼
@@ -87,3 +87,4 @@ Side States:
 5. **Non-Blocking Git Handling:** Never halt or abort just because the working tree has uncommitted files. Ask the user how to handle them (include in task branch, stash, or inspect as-is).
 6. **Mechanical Per-Turn Guard:** Stage and commit after *every* subagent turn (`git commit -m "<role>:<state>:r<round>"`). Verify diff against globs and freeze tags. Roll back immediately with `git reset --hard HEAD~1` if violated.
 7. **No Main Branch Pushes:** The Manager never pushes or merges to the main branch without an explicit user command at `HUMAN_APPROVAL`.
+8. **Strict Separation of Duties:** `Senior Dev`, `Tech Lead`, and `QA` form the mandatory core team for any code modification task. `Senior Dev` is strictly the Code Author and is **STRICTLY FORBIDDEN** from authoring test plans or tests. `QA` is the Test Engineer and exclusively authors all test plans and tests. `Researcher` is the only optional agent on the team.

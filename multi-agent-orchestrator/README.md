@@ -6,22 +6,18 @@ A host-native Antigravity plugin coordinating specialized subagents (`Senior Dev
 
 ## What's New in Architecture v6.2
 
-1. **Dynamic Agent Selection & Presets:**
-   - **`Quick` (Dev + Tech Lead):** For small, low-risk single-file edits.
-   - **`Bugfix` (Dev + Tech Lead + QA):** Fixes a defect with a reproduction test. External web search is OFF.
-   - **`Feature` (Dev + Tech Lead + QA + Researcher as Investigator):** For internal features or refactoring.
-   - **`Dependency` (Dev + Tech Lead + QA + Researcher as Tech Evaluator):** Scoped web search, license/CVE audits, and $< 50$ LOC necessity check.
-2. **Absorption Rules:**
-   - If QA is OFF, Senior Dev writes tests in a separate commit *before* modifying code, frozen after red-check.
-   - If Researcher is OFF, Tech Lead writes a codebase Root Cause Report.
-3. **Investigator vs Tech Evaluator Routes:**
-   - Investigator mode focuses strictly on internal codebase reconnaissance (`git log -S`, `git blame`, grep, LSP) with cap 1.
-   - Tech Evaluator mode surveys third-party packages with cap 3.
-4. **Mechanical Anti-Hallucination Reference Check:**
+1. **Strict Separation of Duties (No Conflict of Responsibilities):**
+   - **`Senior Dev` (Mandatory):** Strictly responsible for code planning (`dev_plan_r<N>.md`), interfaces, and production implementation. **Senior Dev is NOT a tester and never writes tests or test plans.**
+   - **`QA` (Mandatory):** Exclusively responsible for test planning (`test_plan_r<N>.md`), test fixtures, regression tests, and red-check execution.
+   - **`Tech Lead` (Mandatory):** Adversarial critic, evidence auditor, and dispute arbitrator between Dev and QA.
+   - **`Researcher` (Only Optional Agent):** Internal codebase root cause reconnaissance (Investigator) or third-party package evaluation (Tech Evaluator).
+2. **Phase 0 Requirements Verification Gate:**
+   - Zero tool calls, zero git changes before restating problem understanding, scope, and receiving explicit user approval.
+3. **Mechanical Anti-Hallucination Reference Check:**
    - Every file named in a plan must exist in `git ls-files`; every symbol must exist via `git grep -n`. Missing references trigger an automatic `BLOCKER`.
-5. **Anti-Sycophancy Evidence Standard:**
+4. **Anti-Sycophancy Evidence Standard:**
    - Tech Lead `BLOCKER`s must cite concrete `file:line`, CVE IDs, or reproduction commands. Speculative claims are auto-downgraded to `LOW_RISK`.
-6. **Side States with Defined Caps:**
+5. **Side States with Defined Caps:**
    - `FIX_LOOP` (cap 3), `TEST_DISPUTE` (cap 2), `AMEND_CONTRACT` (cap 1), `ESCALATE_TO_USER`, and `ABORTED`.
 
 ---
