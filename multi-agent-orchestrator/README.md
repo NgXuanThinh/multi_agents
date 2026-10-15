@@ -45,16 +45,17 @@ To make this plugin available across **all** projects on your machine:
 
 ## How to Use
 
-In your project chat, explicitly tag the orchestrator:
+Invoke the orchestrator using the slash command or tag:
 
-* **Bugfix (Automatically selects Bugfix preset):**
-  > `@[multi-agent-orchestrator] Fix memory leak in websocket reconnection`
-* **New Feature with Dependencies:**
-  > `@[multi-agent-orchestrator] Implement OAuth2 login with Google and GitHub`
-* **Small Low-Risk Edit:**
-  > `@[multi-agent-orchestrator] Fix typo in navigation dropdown --preset=quick`
+```text
+/multi-agent-orchestrator <your request>
+```
 
----
+### What Happens Next:
+1. **Phase 0 (Requirements Verification):** The Manager restates its understanding of your problem, scope, deliverables, and asks any clarifying questions. **No code or tools are run until you approve.**
+2. **Phase 1 (Pre-Flight & Baseline):** Detects project environment. Uncommitted files are safely handled without blocking or forcing commits.
+3. **Phase 2 (Agent Selection):** You choose the agent team (e.g., Quick, Bugfix with QA, Investigation only, or Full Team).
+4. **Subagents Orchestration:** The Manager dispatches `Senior Dev`, `Tech Lead`, `QA`, and `Researcher` via `invoke_subagent` under strict git diff guards. The Manager never touches code directly.
 
 ## File Structure
 

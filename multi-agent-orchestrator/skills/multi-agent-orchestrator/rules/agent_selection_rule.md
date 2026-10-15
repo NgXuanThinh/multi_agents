@@ -34,24 +34,25 @@ When enabled, the Researcher operates in one of two modes:
    - Web search enabled, scoped to the approved library/topic.
    - Deliverable: `research_r<N>.md` with ROI table, $< 50$ LOC necessity check, license, and CVE audit.
 
-## 5. Selection Heuristics & Signals
-The Manager selects the default preset using these signals:
-- **`fix`, `bug`, `error`, `crash`, `leak`, `regression`:** $\to$ **`Bugfix`** preset (Researcher OFF).
-- **Names library, SDK, API, or asks for integration:** $\to$ **`Dependency`** preset (Researcher ON - Tech Evaluator).
-- **Touches shared modules or $> 3$ files:** $\to$ **`Feature`** preset (QA ON, Researcher ON - Investigator).
-- **Single file, no public signature change:** $\to$ **`Quick`** preset allowed.
-- **Security, auth, payments, migrations:** $\to$ QA ON and Tech Lead review depth raised.
+## 5. Agent Selection via Explicit User Confirmation (No Keyword Guessing)
+- **Zero Automatic Guessing:** The Manager MUST NOT attempt to deduce the preset or agents based on keyword regexes. Automatic keyword matching causes misclassifications.
+- **Direct Consultation:** In Phase 2, the Manager presents the available presets to the user via `ask_question`, stating the trade-offs clearly:
+  - `Quick`: Senior Dev + Tech Lead (Fastest, no QA separation)
+  - `Bugfix`: Senior Dev + Tech Lead + QA (TDD red-to-green verification)
+  - `Investigation / Why`: Researcher (or Tech Lead) (Produces root_cause_r1.md before any code is modified)
+  - `Feature`: Senior Dev + Tech Lead + QA + Researcher (Investigator)
+  - `Dependency`: Senior Dev + Tech Lead + QA + Researcher (Tech Evaluator)
+- The user selects the desired team configuration explicitly.
 
-## 6. Interactive Selection Prompt
-Before Phase 1 finishes, Manager prompts user via `ask_question`:
-1. Guess of `task_type` with one-line rationale.
-2. Required agents (locked): `Senior Dev`, `Tech Lead`.
-3. Recommended preset and toggles for `QA` and `Researcher`.
-4. "What you lose" notice for any OFF agent.
-5. If user chooses "default", proceed with recommendation.
+## 6. Interactive Selection Modal
+Manager invokes `ask_question` with options:
+1. "Senior Dev + Tech Lead (Quick, small changes)"
+2. "Senior Dev + Tech Lead + QA (Standard bugfix/feature with TDD)"
+3. "Investigator only (Researcher/Lead analyzes root cause first, no code changes yet)"
+4. "Full Team (Senior Dev + Tech Lead + QA + Researcher)"
 
 ## 7. Lifecycle Rules
 - Selection is **locked** at `USER_PLAN_APPROVAL`. Later changes require explicit user re-approval.
 - Adding an agent mid-task is allowed (e.g., turning on Researcher after `DEP_REQUEST`). Log to `events.log`.
 - Removing an agent after its first phase has started is strictly forbidden.
-- Invalid selections (disabling Senior Dev or Tech Lead) are rejected by Manager.
+- Invalid selections (disabling Senior Dev or Tech Lead in implementation tasks) are rejected by Manager.
