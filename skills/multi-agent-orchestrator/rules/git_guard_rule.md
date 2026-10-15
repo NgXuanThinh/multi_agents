@@ -1,45 +1,60 @@
-# Git Branch & Per-Role Diff Guard Rule
+# Git Branch & Per-Role Mechanical Boundary Guard Rule (v6.2)
 
 ## 1. Objective
-Deterministically enforce role boundaries and isolation across subagents using native Git CLI. No foreign scripts required.
+Deterministically enforce file boundaries and prevent hallucinations across subagent roles using native Git CLI.
 
-## 2. Task Branch Isolation
-- All work executes strictly on `agent/<task_id>`.
-- The user's original branch remains untouched until final approval and merge.
-
-## 3. Per-Role Commit Protocol
-After each subagent turn, the Manager stages all modified and untracked files and commits:
-- After QA writes red tests:
-  ```bash
-  git add -A && git commit -m "test(qa): add red tests"
-  git tag tests-frozen
-  ```
-- After Dev implements green code:
-  ```bash
-  git add -A && git commit -m "feat(dev): green implementation"
-  ```
-
-## 4. Glob Boundary Verification
-Before advancing from `DEV_GREEN_EXECUTION` to `CODE_REVIEW`, Manager inspects:
+## 2. Per-Turn Commit Protocol
+After every subagent turn, the Manager stages all modified and untracked files and commits:
 ```bash
-# Verify QA only touched test globs
-git diff --name-only contract-frozen..tests-frozen
-
-# Verify Dev only touched src globs
-git diff --name-only tests-frozen..HEAD
+git add -A
+git commit -m "<role>:<state>:r<round>"
+git diff --name-only HEAD~1 HEAD
 ```
+Because `.agent/tasks/` is in `.gitignore`, task artifacts never pollute these diffs. Each commit isolates exactly one role's work, providing exact attribution.
 
-### Boundary Matrix:
-| Role | Permitted Patterns | Strictly Forbidden Patterns |
+## 3. Role Path Matrix
+| Role | Permitted Modifications | Strictly Forbidden Paths |
 | :--- | :--- | :--- |
-| **QA** | Files matching `paths.test_globs` and `.agent/tasks/**` | Files matching `paths.src_globs`, root configs, CI |
-| **Senior Dev** | Files matching `paths.src_globs` | Files matching `paths.test_globs`, root configs, CI |
-| **Researcher / Tech Lead** | `.agent/tasks/**` only | Any repository code or test file |
+| **Senior Dev** (`IMPLEMENTATION`, `FIX`) | Files matching `paths.src_globs` | `paths.test_globs`, shared configs, manifests, CI |
+| **Senior Dev** (`CONTRACT`, or `TEST_AUTHORING` when QA is off) | Contract paths and stubs; `test_globs` during test phase only | Everything else |
+| **QA** (`TEST_AUTHORING`, `FIX`) | Files matching `paths.test_globs` | `paths.src_globs`, manifests, CI, contract paths |
+| **Researcher / Tech Lead** | `.agent/tasks/**` only | Any tracked repository file |
+| **Manager** | Manifests and lockfiles in `DEP_SETUP` only | Everything else |
 
-## 5. Violation Rollback
-If a role touches unauthorized files:
-1. Manager rolls back the turn:
+## 4. Mechanical Freeze Checks
+After each turn, Manager executes diff checks against frozen git tags:
+- `git diff --name-only deps-frozen-<task_id> HEAD`: Limited to manifest and lockfile paths, MUST be empty.
+- `git diff --name-only contract-frozen-<task_id> HEAD`: Limited to contract paths, MUST be empty.
+- `git diff --name-only tests-frozen-<task_id> HEAD`: Limited to `test_globs`, MUST be empty.
+
+Any non-empty diff is an immediate violation unless a formal `AMEND_CONTRACT` or `TEST_DISPUTE` is actively open.
+
+## 5. Anti-Hallucination Reference Check
+At `PLAN_TRIAGE` and `CODE_REVIEW`:
+1. Every file path named in a plan or review must exist:
+   ```bash
+   git ls-files --error-unmatch <file_path>
+   ```
+   and must appear in `memory.json -> files_read`.
+2. Every symbol named must be verifiable:
+   ```bash
+   git grep -n "<symbol_name>"
+   ```
+3. Any plan or review referencing a non-existent file or symbol receives an **automatic BLOCKER**.
+
+## 6. Violation Rollback
+1. Manager rejects the turn.
+2. Manager resets the commit on the task branch:
    ```bash
    git reset --hard HEAD~1
    ```
-2. Manager reports the unauthorized files to the subagent and commands them to re-do the work strictly within their permitted globs.
+3. Nothing outside the task branch is touched.
+4. Manager re-dispatches the subagent with the exact violating paths and rule violated. A second violation by the same role in the same loop consumes one loop round.
+
+## 7. Test Locking Enforcement
+During `IMPLEMENTATION`, Manager can set test files to read-only:
+- Windows PowerShell:
+  ```powershell
+  Get-ChildItem -Path $testGlobs | ForEach-Object { $_.IsReadOnly = $true }
+  ```
+  (Unlocked with `$false` when entering `FIX_LOOP` or `TEST_DISPUTE`).

@@ -1,56 +1,72 @@
-# Memory Schema & Lifecycle Invariants
+# Memory Schema & Lifecycle Invariants (v6.2)
 
 ## 1. Schema Definition (`.agent/tasks/<task_id>/memory.json`)
 The Manager maintains `memory.json` directly using standard file editing tools:
 
 ```json
 {
-  "task_id": "TASK-101",
-  "task_branch": "agent/TASK-101",
+  "task_id": "TASK-202610151030",
   "base_commit": "e5f2a1b",
-  "current_phase": "UAC_CONFIRM",
-  "execution_mode": "full",
-  "loops": {
-    "research": { "round": 1, "max_rounds": 3 },
-    "planning": { "round": 1, "max_rounds": 3 },
-    "code_fix": { "round": 1, "max_rounds": 3 }
+  "branch": "agent/TASK-202610151030",
+  "task_type": "bugfix",
+  "current_state": "SELECT_AGENTS_AND_UAC",
+  "execution_preset": "bugfix",
+  "agents": {
+    "required": ["senior_dev", "tech_lead"],
+    "enabled_optional": ["qa"],
+    "disabled_optional": ["researcher"],
+    "selection_locked": false
   },
+  "research_mode": "investigator",
+  "needs_external_dependency": false,
+  "interface_change": null,
   "paths": {
     "src_globs": ["src/**", "!**/*.test.*"],
-    "test_globs": ["tests/**", "**/*.test.*"]
+    "test_globs": ["tests/**", "**/*.test.*"],
+    "shared_config_globs": [],
+    "manifest_files": ["package.json"]
   },
-  "uac_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "open_blockers": [
-    {
-      "issue_id": "SEC-01",
-      "severity": "BLOCKER",
-      "evidence": "CVE-2024-12345 in dependency xyz",
-      "description": "Package has unpatched remote code execution vulnerability"
-    }
-  ],
-  "token_budget": {
-    "max_allowed": 150000,
-    "consumed_total": 0,
-    "breakdown_by_role": {
-      "manager": 0,
-      "researcher": 0,
-      "tech_lead": 0,
-      "senior_dev": 0,
-      "qa": 0
-    }
+  "commands": {
+    "test_cmd": "npm test",
+    "lint_cmd": "npm run lint"
+  },
+  "baseline": {
+    "tests_passing": true,
+    "known_failures": []
+  },
+  "loops": {
+    "investigation":   { "round": 0, "cap": 1 },
+    "research":        { "round": 0, "cap": 3 },
+    "planning":        { "round": 0, "cap": 3 },
+    "fix":             { "round": 0, "cap": 3 },
+    "test_dispute":    { "round": 0, "cap": 2 },
+    "amend_contract":  { "round": 0, "cap": 1 }
+  },
+  "artifacts": {
+    "uac": { "path": "uac.md", "hash": "a1b2c3d4..." }
+  },
+  "tags": [],
+  "files_read": [],
+  "open_blockers": [],
+  "budget": {
+    "max_subagent_calls": 30,
+    "calls_used": 0,
+    "est_tokens_used": 0,
+    "started_at": "2026-10-15T15:00:00Z",
+    "wall_clock_limit_min": 120
   }
 }
 ```
 
 ## 2. Update Invariants
 1. **Loop Counters:**
-   - Loop counters (`loops.research.round`, `loops.planning.round`, `loops.code_fix.round`) are initialized to `1` when the loop is first entered.
-   - Loop counters increment ONLY when the Manager triages review findings, finds active `BLOCKER`s, and commands a revision.
-   - Internal sub-phase transitions (e.g., `DEV_PLAN_DRAFT` $\to$ `TESTER_PLAN_DRAFT`) DO NOT reset loop counters.
-2. **Phase Tracking:**
-   - `current_phase` reflects the current major state (e.g. `RESEARCH_LOOP`, `CONTRACT_SKELETON`, `PLANNING_LOOP`, `EXECUTION`, `CODE_REVIEW`, `LOCAL_TEST_GATE`, `HUMAN_APPROVAL`).
-3. **Blocker Management:**
-   - Blockers require valid evidence per `evidence_rule.md`.
-   - When resolved by subagent revisions, Manager clears them from `open_blockers`.
-4. **Token Accounting:**
-   - Manager updates `consumed_total` and `breakdown_by_role` at the end of each subagent invocation.
+   - Changing `current_state` NEVER resets any loop counter.
+   - A loop counter resets to `0` ONLY when that loop is entered from outside it, never on re-entry from its own revision cycle.
+   - A loop counter increments exactly once per Tech Lead review of that loop.
+2. **Artifact Integrity:**
+   - Every artifact written updates `artifacts` with its `git hash-object` value.
+   - Any mismatch between an on-disk artifact hash and `memory.json` marks the artifact as tampered or stale.
+3. **Event Logging:**
+   - Every state transition appends one line to `.agent/tasks/<task_id>/events.log` (`<timestamp> | <from_state> -> <to_state> | <reason>`).
+4. **Grounding Trace:**
+   - `files_read` records every file path any subagent reports reading.
