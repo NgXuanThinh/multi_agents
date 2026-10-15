@@ -42,8 +42,8 @@ PHASE 2: SELECT_AGENTS_AND_UAC
   │   - Create task branch agent/<task_id> & freeze uac.md
   ▼
 PHASE 3: RESEARCH & INVESTIGATION
-  │   - Investigator route:   INVESTIGATION (Researcher/Lead) -> root_cause_r1.md
-  │   - Tech Evaluator route: RESEARCH_LOOP (Researcher) -> research_r<N>.md -> USER_RESEARCH_APPROVAL
+  │   - Investigator route:   INVESTIGATION (Researcher) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
+  │   - Tech Evaluator route: RESEARCH_LOOP (Researcher) -> research_r<N>.md -> Lead Review -> USER_RESEARCH_APPROVAL
   ▼
 PHASE 4: DEP_SETUP               (Manager installs & audits approved packages; tag deps-frozen)
   ▼

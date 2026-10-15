@@ -13,12 +13,12 @@
 
 ## 3. Phase 0: REQUIREMENTS_VERIFICATION (Mandatory User Alignment Gate)
 **ABSOLUTE RULE: Zero tool calls, zero git commands, and zero environment checks before this step.**
-1. The Manager reads the user's request and immediately formulates:
+1. **Mandatory Visible Chat Output:** The Manager MUST render the complete requirements breakdown directly into the chat response text (leaving `content` empty is strictly forbidden). It must clearly present:
    - **Problem & Symptoms Restatement:** Concise summary of what is happening or requested.
-   - **Expected Deliverables & Goals:** What constitutes a successful outcome (e.g. Root Cause Report, Regression Test + Bugfix, New Feature, Code Review).
+   - **Expected Deliverables & Goals:** What constitutes a successful outcome (e.g. Verified Root Cause Report, Regression Test + Bugfix, New Feature, Code Review).
    - **Proposed Scope & Boundaries:** What should be analyzed/modified, and what should be kept untouched.
    - **Clarifying Questions:** If any requirements or intents are ambiguous, ask explicitly.
-2. **Interactive Confirmation:** Present this understanding to the user and prompt for confirmation (e.g. via `ask_question`).
+2. **Interactive Confirmation:** In the same turn, present this understanding to the user using `ask_question` to ask for explicit approval.
 3. **STOP & WAIT:** The Manager **CANNOT** proceed to Phase 1, create branches, or dispatch subagents until the user explicitly confirms: *"Yes, proceed."*
 
 ---
@@ -43,9 +43,13 @@
 ---
 
 ## 5. Phase 2: SELECT_AGENTS_AND_UAC
-1. **Interactive Agent Selection:**
-   - Prompt user via `ask_question` to confirm active agents (`Senior Dev`, `Tech Lead`, `QA`, `Researcher`).
-   - **No Brittle Keyword Guessing:** Never silently guess agent configurations based on regex. Present clear options.
+1. **Mandatory Interactive Agent Selection Modal:**
+   - The Manager MUST ALWAYS prompt the user via `ask_question` to explicitly select/confirm the active agent team.
+   - **Bypassing this modal is strictly forbidden**, even for investigation-only tasks.
+   - Options to present:
+     * `Standard Team (Senior Dev + Tech Lead + QA)`: Standard implementation with TDD red-to-green.
+     * `Full Team (Senior Dev + Tech Lead + QA + Researcher)`: Complex bugfix/feature with dedicated deep investigation.
+     * `Investigation Team (Researcher + Tech Lead)`: Root-cause diagnosis and Tech Lead verification; zero code changes.
 2. **Task Branch Creation (if code changes required):**
    ```bash
    git switch -c agent/<task_id>
@@ -57,27 +61,33 @@
 
 ---
 
-## 6. Phase 3: Research Phase
+## 6. Phase 3: Research & Investigation Phase
 Bifurcated based on selected `research_mode`:
 ### Route A: Investigator (Bugfix, Internal Feature, Refactor, or "Why" inquiries)
-- **Owner:** Researcher if enabled, otherwise Tech Lead (via `invoke_subagent`).
-- **Tools:** Grep, LSP, `git log -S`, `git blame`, running reproduction command. Strictly **NO WEB SEARCH**.
-- **Output:** `.agent/tasks/<task_id>/root_cause_r1.md` covering:
-  1. Symptom & exact reproduction command.
-  2. Root cause (`file:line` and call path).
-  3. Evidence (log lines, failing output, blame commit).
-  4. Blast radius (callers and affected files from grep/LSP).
-  5. Fix options (max 2, risk assessment).
-  6. Regression test specification.
-  7. Confidence level (`HIGH`, `MEDIUM`, `LOW`).
-  8. `interface_change` flag (`true` or `false`).
-- **Loop Cap:** 1 round (2 if confidence is `LOW`).
-- **Post-Investigation Decision:** If user originally only requested an investigation or root cause, present `root_cause_r1.md` to user and ask if they wish to proceed with testing and implementation.
+1. **Investigation Step:**
+   - **Owner:** Researcher (or Tech Lead if Researcher is disabled) via `invoke_subagent`.
+   - **Tools:** Grep, LSP, `git log -S`, `git blame`, running reproduction command. Strictly **NO WEB SEARCH**.
+   - **Output:** `.agent/tasks/<task_id>/root_cause_r1.md` documenting:
+     * Symptom & reproduction command.
+     * Root cause (`file:line` and call path).
+     * Evidence (log lines, failing output, blame commit).
+     * Blast radius (callers and affected files from grep/LSP).
+     * Fix options (max 2, risk assessment).
+     * Regression test specification.
+     * Confidence level (`HIGH`, `MEDIUM`, `LOW`).
+     * `interface_change` flag (`true` or `false`).
+2. **Mandatory Tech Lead Investigation Review:**
+   - **Owner:** `Tech Lead` (via `invoke_subagent`, Model: `'pro'`).
+   - **Duty:** Tech Lead audits `root_cause_r1.md` against actual repository code. Verifies that cited `file:line` locations exist, reproduction logic is valid, and the proposed fix does not cause regressions.
+   - **Output:** `.agent/tasks/<task_id>/review_investigation_r1.md` with explicit verdict (`APPROVED` or `BLOCKER` with counter-evidence).
+3. **Presentation to User:**
+   - Present the verified root cause and Tech Lead's critique summary to the user.
+   - If the task was Investigation Only, prompt the user whether to proceed with Senior Dev & QA to implement the fix.
 
 ### Route B: Tech Evaluator (New or Upgraded Dependency)
 - **Owner:** Researcher with web search enabled, scoped strictly to the named package.
 - **Output:** `.agent/tasks/<task_id>/research_r<N>.md` with ROI table: necessity ($< 50$ LOC native check), maintenance, license, CVE count, bundle size.
-- **Tech Lead Review:** Devil's Advocate critique.
+- **Tech Lead Review:** Devil's Advocate critique (`review_research_r<N>.md`).
 - **USER_RESEARCH_APPROVAL:** Present debate summary with artifact paths and hashes. Require explicit User approval before advancing.
 - **Loop Cap:** 3 rounds. Unresolved blockers $\to$ `ESCALATE_TO_USER`.
 
