@@ -1,0 +1,11 @@
+{
+  "name": "multi-agent-orchestrator",
+  "displayName": "Multi-Agent Engineering Orchestrator",
+  "version": "6.1.0",
+  "description": "Host-native multi-agent software engineering orchestrator (Architecture v6.1 Revised). Features Devil's Advocate review loops, dynamic red-check verification, per-role git diff guards, and human approval checkpoints.",
+  "suggestedPrompts": [
+    "@[multi-agent-orchestrator] Implement user authentication with refresh tokens",
+    "@[multi-agent-orchestrator] Refactor payment service with contract verification",
+    "@[multi-agent-orchestrator] Fix navigation dropdown bug --lightweight"
+  ]
+}
