@@ -1,62 +1,217 @@
 # Đặc Tả Kiến Trúc Hệ Thống Multi-Agent Kỹ Thuật Phần Mềm (v6.2)
-*Kiến trúc Host-Native trên Antigravity, Tuyển chọn Agent động (Agent Selection & Absorption), Phân luồng Root Cause Investigator, Rào chắn Git cơ học & Chống ảo giác bằng Reference Check*
+*Kiến trúc Host-Native trên Google Antigravity, Phân định Trách nhiệm Tuyệt đối (Strict Duty Separation), Rào chắn Git Cơ học (Mechanical Git Diff Guard) & Kiểm định Đối kháng Độc lập (Devil's Advocate Audit)*
 
 ---
 
-## 1. Nguyên Tắc Thiết Kế Cốt Lõi (v6.2)
+## 1. Nguyên Tắc Thiết Kế Cốt Lõi (Architecture v6.2)
 
-1. **Manager là Agent điều phối chính (Host Session Agent):** Phiên làm việc chính của Antigravity đóng vai trò Manager. Manager trực tiếp quản lý máy trạng thái, phân rã task và kích hoạt các Subagents. Hoàn toàn không sử dụng MCP Server.
-2. **Người dùng lựa chọn Subagents linh hoạt (Agent Selection & Presets):** Senior Dev và Tech Lead là bắt buộc. QA và Researcher là tùy chọn theo 4 Preset (`Quick`, `Bugfix`, `Feature`, `Dependency`).
-3. **Cơ chế Hấp thụ vai trò (Absorption Rules):** Khi người dùng tắt QA, Senior Dev nhận nhiệm vụ viết test trong commit riêng trước khi sửa code, test bị đóng băng sau red-check. Khi tắt Researcher, Tech Lead lập báo cáo Root Cause Report trực tiếp từ codebase.
-4. **Phân luồng Nghiên cứu chuyên biệt (Investigator vs Tech Evaluator):**
-   - **Investigator (Bugfix, Refactor, Internal Feature):** Nghiên cứu nội bộ repo (grep, LSP, `git log -S`, `git blame`). Tắt hoàn toàn truy cập web.
-   - **Tech Evaluator (Thêm/nâng cấp thư viện ngoài):** Mở truy cập web có phạm vi, bắt buộc thẩm định ROI Gate ($< 50$ dòng code tự viết).
-5. **Rào chắn Git cơ học (Mechanical Diff Guard):** Mỗi lượt subagent sinh ra đúng một commit (`<role>:<state>:r<round>`). Bất kỳ vi phạm nào đều bị rollback tức thì bằng `git reset --hard HEAD~1`.
-6. **Kiểm tra tham chiếu chống ảo giác (Reference Check):** Mọi file trong plan phải tồn tại trong `git ls-files`; mọi symbol phải tìm thấy qua `git grep -n`. Vi phạm bị đánh `BLOCKER` tự động.
-7. **Bằng chứng bắt buộc cho Blocker (Anti-Sycophancy Evidence Rule):** Mọi `BLOCKER` của Tech Lead phải có bằng chứng cụ thể (`file:line`, CVE ID, hoặc reproduction test). Không có bằng chứng tự động hạ xuống `LOW_RISK`.
-8. **Kiểm thử Red-to-Green tất định:** Test được phân loại rõ ràng: `characterization` (phải pass) và `new` (phải fail assertion). Đối với bugfix, test đầu tiên bắt buộc là regression test tái hiện đúng triệu chứng bug.
-9. **Các trạng thái phụ có giới hạn cứng:** `FIX_LOOP` (max 3), `TEST_DISPUTE` (max 2), `AMEND_CONTRACT` (max 1), `ESCALATE_TO_USER`, `ABORTED`.
-10. **Cổng duyệt người dùng hợp nhất (USER_PLAN_APPROVAL):** Người dùng duyệt cùng lúc Contract stubs + Dev Plan + QA Test Plan + Đóng băng tags trước khi viết bất kỳ dòng code thực thi nào.
+1. **Manager là Agent Điều Phối Chính (Host Session Coordinator):**
+   - Phiên làm việc chính của Antigravity đóng vai trò Manager.
+   - Manager quản lý máy trạng thái, kiểm soát rào chắn git, và kích hoạt các Subagents qua `invoke_subagent`.
+   - **Ràng Buộc Nghiêm Ngặt (Strict Negative Constraint):** Manager **TUYỆT ĐỐI KHÔNG** được tự đọc mã nguồn ứng dụng (`view_file` trên `.ts`, `.js`, `.py`, v.v.), tự debug hoặc tự viết code. Mọi công việc kỹ thuật phải được ủy quyền cho Subagents.
+2. **Cổng Xác Thực Yêu Cầu Tiên Quyết (Phase 0 Requirements Verification Gate):**
+   - Trước khi thực hiện bất kỳ lệnh công cụ, git check hay dispatch subagent nào, Manager phải đọc kỹ yêu cầu, trình bày lại cách hiểu (bài toán, phạm vi, sản phẩm bàn giao, câu hỏi làm rõ) và **CHỜ XÁC NHẬN RÕ RÀNG** từ người dùng.
+3. **Phân Định Trách Nhiệm Tuyệt Đối (Strict Duty Separation - No Conflict):**
+   - **`Senior Dev` (Bắt Buộc):** Chịu trách nhiệm lập kế hoạch mã nguồn (`dev_plan_r<N>.md`), khung interface contract và triển khai code logic (`src_globs`). **Senior Dev KHÔNG PHẢI LÀ TESTER VÀ TUYỆT ĐỐI KHÔNG VIẾT TEST HOẶC TEST PLAN.**
+   - **`QA Engineer` (Bắt Buộc):** Độc quyền sở hữu kế hoạch kiểm thử (`test_plan_r<N>.md`), test fixtures (`fixtures_globs`), regression tests, và chạy red-check. QA không bao giờ sửa code logic sản xuất.
+   - **`Tech Lead` (Bắt Buộc - Model: `pro`):** Đóng vai trò Giám định viên Đối kháng (Devil's Advocate), kiểm định độc lập báo cáo điều tra (`review_investigation_r1.md`), kế hoạch kép (`review_planning_r<N>.md`), review diff mã nguồn (`review_code_r<N>.md`), và phân xử tranh chấp (`dispute_arbitration_r<N>.md`).
+   - **`Researcher` (Agent Tùy Chọn Duy Nhất):** Thăm dò nội bộ codebase (Investigator) hoặc khảo sát thư viện ngoài (Tech Evaluator).
+4. **Quyền Truy Cập Web Của Senior Dev Khi Thiếu Researcher:**
+   - Nếu Researcher bị tắt (`researcher: false`), Senior Dev đảm nhận nhiệm vụ điều tra lỗi (Phase 3 Investigation, lập `root_cause_r1.md`) VÀ **được cấp quyền Web Search** trong prompt dispatch để tra cứu mã lỗi, tài liệu kỹ thuật, issue tracker và API specs bên ngoài.
+5. **Điều Tra Hai Tầng Độc Lập (Two-Stage Investigation):**
+   - Mọi báo cáo `root_cause_r1.md` (dù do Researcher hay Senior Dev lập) đều bắt buộc phải qua bước kiểm định độc lập của Tech Lead (`review_investigation_r1.md`) trước khi nghiệm thu.
+6. **Rào Chắn Git Cơ Học (Mechanical Diff Guard & Attribution):**
+   - Manager commit sau mỗi lượt subagent (`<role>:<state>:r<round>`).
+   - Subagents chạy theo giao thức Read-Only (không tự gọi `git commit` hay git write).
+   - Mọi thay đổi vượt rào (`src_globs` vs `test_globs` vs `contract_globs` hoặc vi phạm tag frozen) đều bị Manager rollback tức thì bằng `git reset --hard HEAD~1`.
+   - Loại trừ `.agent/tasks/` cục bộ qua `.git/info/exclude` để tránh dirtying git status.
+7. **Kiểm Tra Tham Chiếu Phân Biệt (Differentiated Reference Check):**
+   - Các file cần `Modify`: bắt buộc phải tồn tại trong `git ls-files`.
+   - Các file cần `Create`: bắt buộc **CHƯA TỒN TẠI** trong repo (tránh xung đột ghi đè).
+   - Ký hiệu (hàm, class, biến): bắt buộc tìm thấy qua `git grep -n`.
+8. **Chuẩn Mực Bằng Chứng Đối Kháng (Evidence Rule):**
+   - Mọi `BLOCKER` của Tech Lead phải có bằng chứng xác thực (`file:line`, CVE ID, hoặc reproduction input).
+   - Các nhận xét về over-engineering, code style hoặc scope-creep bắt buộc phân loại là `ADVISORY` hoặc `LOW_RISK` (không chặn pipeline).
+9. **Kiểm Thử Red-to-Green Tất Định (Dynamic Harness & Red-Check):**
+   - Test mới bắt buộc thất bại (assertion failure hoặc `NOT_IMPLEMENTED_STUB` sentinel) trước khi code được triển khai.
+   - Sau khi red-check thành công, Manager đóng băng test suite bằng git tag `tests-frozen-<task_id>`.
 
 ---
 
-## 2. Các Presets và Bảng Hấp Thụ (Absorption Matrix)
+## 2. Ma Trận Vai Trò & Ranh Giới Tệp Tin (Role Boundary Matrix)
 
-| Preset | Các Agent kích hoạt | Web Search | Mục đích sử dụng |
-| :--- | :--- | :--- | :--- |
-| **`Quick`** | Dev, Tech Lead | OFF | Chỉnh sửa nhỏ, rủi ro thấp trong 1 file |
-| **`Bugfix`** | Dev, Tech Lead, QA | OFF | Tái hiện và sửa lỗi với Regression Test |
-| **`Feature`** | Dev, Tech Lead, QA, Researcher (Investigator) | OFF | Tính năng nội bộ hoặc tái cấu trúc module |
-| **`Dependency`** | Dev, Tech Lead, QA, Researcher (Tech Evaluator) | ON (Scoped) | Tích hợp thư viện mới hoặc nâng cấp package ngoài |
+| Vai Trò | Phân Loại | Trách Nhiệm Cốt Lõi | Phạm Vi File Cho Phép | Hành Động Bị Cấm |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Manager`** | Host Session | Điều phối trạng thái, rào chắn git diff, chạy test baseline, tương tác người dùng. | Cài đặt package trong `DEP_SETUP`; `.agent/tasks/**`. | **TUYỆT ĐỐI CẤM** tự đọc code, tự debug hoặc tự viết code. |
+| **`Senior Dev`** | **Bắt buộc** | Lập plan code (`dev_plan_r<N>.md`), stubs contract, triển khai code. Điều tra lỗi (có Web Access) khi Researcher vắng mặt. | `paths.src_globs`, interface stubs, `root_cause_r1.md`. | **TUYỆT ĐỐI CẤM viết test hoặc test plan.** Cấm git write commands. |
+| **`QA Engineer`** | **Bắt buộc** | Lập plan test (`test_plan_r<N>.md`), test fixtures, regression tests, thực thi red-check. Sửa lỗi test trong `FIX_LOOP`. | `paths.test_globs`, `paths.fixtures_globs`. | **TUYỆT ĐỐI CẤM sửa code logic sản xuất** trong `paths.src_globs`. Cấm git write commands. |
+| **`Tech Lead`** | **Bắt buộc** | Giám định đối kháng, audit báo cáo điều tra, audit kế hoạch kép, review diff code, phân xử tranh chấp. | `.agent/tasks/**` (`review_*.md`, `dispute_arbitration_*.md`). | **TUYỆT ĐỐI CẤM sửa code repo hoặc sửa tests.** Cấm git write commands. |
+| **`Researcher`** | **Tùy chọn** | Phân tích nguyên nhân gốc nội bộ (Investigator) hoặc thẩm định thư viện bên thứ ba (Tech Evaluator). | `.agent/tasks/**` (`root_cause_r1.md`, `research_r*.md`). | Investigator: cấm web access. Không viết test. Cấm git write commands. |
 
 ---
 
-## 3. Máy Trạng Thái v6.2 (State Machine)
+## 3. Lựa Chọn Đội Ngũ (Agent Selection Presets)
+
+Người dùng lựa chọn đội ngũ tại Phase 2 qua hộp thoại trực quan (`ask_question`):
+
+1. **Standard Team (Mặc định được khuyến nghị):**
+   - Gồm: `Senior Dev`, `Tech Lead`, `QA`.
+   - Khi có điều tra lỗi: Senior Dev đảm nhận điều tra với Web Access được cấp.
+2. **Full Team:**
+   - Gồm: `Researcher`, `Senior Dev`, `Tech Lead`, `QA`.
+   - Researcher chuyên trách điều tra hoặc khảo sát công nghệ bên ngoài.
+3. **Investigation Only:**
+   - Gồm: `Researcher` (hoặc `Senior Dev` + Web) + `Tech Lead`.
+   - Dành cho các task chỉ cần phân tích nguyên nhân gốc hoặc khảo sát thư viện mà không sửa code. Dừng lại tại `DONE_INVESTIGATION`.
+
+---
+
+## 4. Luồng Trình Tự Thực Thi Hoàn Chỉnh (Sequence Flow)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as 👤 User
+    participant Mgr as 👑 Manager
+    participant Res as 🔍 Researcher (Opt)
+    participant Lead as 🧠 Tech Lead
+    participant QA as 🧪 QA Engineer
+    participant Dev as 💻 Senior Dev
+
+    %% Phase 0: Requirements Verification
+    rect rgb(240, 248, 255)
+    Note over User, Mgr: PHASE 0: REQUIREMENTS VERIFICATION (Zero Tools Run)
+    User->>Mgr: /multi-agent-orchestrator <yêu cầu>
+    Mgr->>User: Trình bày lại bài toán, phạm vi, sản phẩm bàn giao, câu hỏi làm rõ
+    User->>Mgr: Xác nhận đồng ý ("Yes, proceed")
+    end
+
+    %% Phase 1 & 2: Preflight & Agent Selection
+    rect rgb(255, 250, 240)
+    Note over Mgr, Lead: PHASE 1 & 2: PRE-FLIGHT & AGENT SELECTION
+    Mgr->>Mgr: Git check không chặn & phát hiện stack (.git/info/exclude)
+    Mgr->>User: Hộp thoại chọn đội ngũ (Standard Team, Full Team, hoặc Investigation Only)
+    User->>Mgr: Xác nhận lựa chọn đội ngũ
+    Mgr->>Mgr: Tạo branch agent/<task_id> & đóng băng uac.md
+    end
+
+    %% Phase 3: Research / Investigation
+    rect rgb(245, 255, 250)
+    Note over Mgr, Lead: PHASE 3: RESEARCH & INVESTIGATION
+    alt Researcher Bật (Full Team)
+        Mgr->>Res: Dispatch Researcher (Codebase trace / grep / blame, Web OFF)
+        Res-->>Mgr: root_cause_r1.md
+    else Researcher Tắt (Standard Team)
+        Mgr->>Dev: Dispatch Senior Dev với Web Access (Tìm kiếm mã lỗi, docs, codebase)
+        Dev-->>Mgr: root_cause_r1.md
+    end
+    Mgr->>Lead: Dispatch Tech Lead kiểm định báo cáo điều tra
+    Lead-->>Mgr: review_investigation_r1.md (Xác thực bằng chứng)
+    Mgr->>User: Trình bày kết quả điều tra đã được kiểm định
+    end
+
+    %% Phase 6 & 7: Planning Loop
+    rect rgb(255, 245, 245)
+    Note over Mgr, QA: PHASE 6 & 7: PLANNING LOOP (Giới hạn: 3 Vòng)
+    Mgr->>Dev: Lập kế hoạch triển khai code (dev_plan_r1.md)
+    Dev-->>Mgr: Cấu trúc code, hàm, modify/create files
+    Mgr->>QA: Lập kế hoạch kiểm thử (test_plan_r1.md)
+    QA-->>Mgr: Ma trận UAC, edge cases, regression test
+    Mgr->>Lead: Kiểm định đối kháng kế hoạch kép
+    Lead-->>Mgr: review_planning_r1.md (APPROVED hoặc BLOCKER có bằng chứng)
+    Mgr->>User: USER_PLAN_APPROVAL (Trình kế hoạch, mã hash, nhận xét)
+    User->>Mgr: Người dùng phê duyệt kế hoạch
+    end
+
+    %% Phase 8: Test Authoring & Red Check
+    rect rgb(248, 248, 255)
+    Note over Mgr, QA: PHASE 8: TEST AUTHORING & RED-CHECK (QA Độc Quyền)
+    Mgr->>QA: Viết test khớp với test_globs & fixtures_globs
+    QA->>QA: Chạy red-check so với baseline (Regression test BẮT BUỘC fail)
+    QA-->>Mgr: Xác nhận trạng thái đỏ hợp lệ (Valid red state)
+    Mgr->>Mgr: Gắn git tag tests-frozen-<task_id> (Khóa test)
+    end
+
+    %% Phase 9: Implementation
+    rect rgb(240, 255, 240)
+    Note over Mgr, Dev: PHASE 9: IMPLEMENTATION (Senior Dev Độc Quyền)
+    Mgr->>Dev: Triển khai code logic trong src_globs để biến test thành xanh
+    Dev->>Dev: Kiểm tra cú pháp / biên dịch (Syntax/Build Sanity)
+    Dev->>Dev: Chạy test suite đã khóa cho đến khi toàn bộ xanh (Green)
+    Dev->>Dev: Kiểm tra đột biến (Mutation Sanity Check)
+    Dev-->>Mgr: Hoàn thành code logic xanh
+    end
+
+    %% Phase 10: Review & Gates
+    rect rgb(255, 250, 245)
+    Note over User, Lead: PHASE 10: CODE REVIEW & HUMAN APPROVAL
+    Mgr->>Lead: Đánh giá toàn bộ git diff
+    Lead-->>Mgr: review_code_r1.md (APPROVED)
+    Mgr->>Mgr: Chạy local test_cmd & lint_cmd độc lập so với baseline
+    Mgr->>User: Trình tóm tắt diff cuối cùng, kết quả test & mã hash
+    User->>Mgr: Người dùng phê duyệt bàn giao ("Ship / Merge")
+    end
+```
+
+---
+
+## 5. Máy Trạng Thái Toàn Diện (State Machine)
 
 ```text
-INIT
-  -> SELECT_AGENTS_AND_UAC   (User chọn preset/agents, chốt uac.md)
-  -> ENV_PROFILE             (Manager thu thập facts, globs, baseline)
-  -> RESEARCH_PHASE
-       Investigator route:   INVESTIGATION (Cap 1) -> root_cause_r1.md
-       Tech Evaluator route: RESEARCH_LOOP (Cap 3) -> research_r<N>.md -> USER_RESEARCH_APPROVAL
-  -> DEP_SETUP               (Manager cài đặt & audit dependencies; tag deps-frozen)
-  -> CONTRACT_PHASE          (Nếu interface_change: Dev stub skeleton; tag contract-frozen)
-  -> PLANNING_LOOP           (Sequential: Dev plan -> QA plan -> Lead review -> Triage, Cap 3)
-  -> USER_PLAN_APPROVAL      (Manager trình plan, critiques, contract; khóa cấu hình agents)
-  -> TEST_AUTHORING          (QA viết tests, hoặc Dev nếu QA tắt)
-  -> RED_CHECK               (Valid red assertion test, structured output)
-  -> TEST_FREEZE             (git tag tests-frozen)
-  -> IMPLEMENTATION          (Dev viết green code trong src_globs; mutation check)
-  -> CODE_REVIEW             (Tech Lead diff review)
-  -> LOCAL_TEST_GATE         (Manager chạy test_cmd & lint_cmd so với baseline)
-  -> HUMAN_APPROVAL          (User duyệt diff, budget, hashes)
-  -> DONE
+PHASE 0: REQUIREMENTS_VERIFICATION (CỔNG BẮT BUỘC - KHÔNG CHẠY TOOL TRƯỚC BƯỚC NÀY)
+  │   - Manager đọc prompt, diễn giải bài toán, sản phẩm kỳ vọng, phạm vi, câu hỏi
+  │   - 🛑 CHỜ NGƯỜI DÙNG PHÊ DUYỆT (Không làm gì trước khi có xác nhận)
+  ▼
+PHASE 1: PRE-FLIGHT & BASELINE
+  │   - Kiểm tra git không chặn (xử lý file chưa commit theo ý user)
+  │   - Loại trừ .agent/tasks/ qua .git/info/exclude
+  │   - Khám phá stack & harness (globs, test/lint commands, baseline test run)
+  ▼
+PHASE 2: SELECT_AGENTS_AND_UAC
+  │   - Người dùng chọn đội ngũ qua ask_question (Standard, Full, hoặc Investigation)
+  │   - Tạo branch task agent/<task_id> & đóng băng uac.md
+  ▼
+PHASE 3: RESEARCH & INVESTIGATION
+  │   - Nếu có Researcher (Full Team):
+  │       - Investigator route:   INVESTIGATION (Researcher) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
+  │       - Tech Evaluator route: RESEARCH_LOOP (Researcher) -> research_r<N>.md -> Lead Review -> USER_RESEARCH_APPROVAL
+  │   - Nếu không có Researcher (Standard Team):
+  │       - Senior Dev điều tra (được cấp Web Access) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
+  │   - Nếu task là Investigation Only: Chuyển sang DONE_INVESTIGATION.
+  ▼
+PHASE 4: DEP_SETUP               (Manager cài đặt & audit thư viện được duyệt; tag deps-frozen)
+  ▼
+PHASE 5: CONTRACT_PHASE          (Nếu interface_change: Dev dựng skeleton stubs; tag contract-frozen)
+  ▼
+PHASE 6: PLANNING_LOOP           (Tuần tự: Dev plan -> QA plan -> Lead review -> Triage, Cap 3)
+  ▼
+PHASE 7: USER_PLAN_APPROVAL      (Manager trình plans, critiques, contract; khóa cấu hình agents)
+  ▼
+PHASE 8: TEST_AUTHORING          (QA viết tests; Senior Dev tuyệt đối không viết test)
+  │   -> RED_CHECK               (Test đỏ hợp lệ, structured output)
+  │   -> TEST_FREEZE             (git tag tests-frozen)
+  ▼
+PHASE 9: IMPLEMENTATION          (Dev viết green code trong src_globs; mutation check)
+  ▼
+PHASE 10: CODE_REVIEW            (Tech Lead diff review)
+  │   -> LOCAL_TEST_GATE         (Manager chạy test_cmd & lint_cmd độc lập)
+  │   -> HUMAN_APPROVAL          (User duyệt diff, budget, hashes)
+  ▼
+DONE
 
-Trạng thái phụ:
-  FIX_LOOP          (Từ CODE_REVIEW, TEST_GATE hoặc HUMAN_APPROVAL; Cap 3)
-  TEST_DISPUTE      (Khi Dev chứng minh test sai lệch so với UAC/contract; Cap 2)
-  AMEND_CONTRACT    (Khi contract stubs cần điều chỉnh giữa chừng; Cap 1)
+Các Trạng Thái Phụ (Side States):
+  FIX_LOOP          (Từ CODE_REVIEW, TEST_GATE hoặc HUMAN_APPROVAL từ chối; Cap 3)
+  TEST_DISPUTE      (Khi Dev khiếu nại kỳ vọng của test mâu thuẫn UAC/contract; Cap 2)
+  AMEND_CONTRACT    (Khi contract stubs cần điều chỉnh có kiểm soát; Cap 1)
   ESCALATE_TO_USER  (Khi bất kỳ vòng lặp nào chạm trần mà vẫn còn blocker)
   ABORTED           (Thoát an toàn khi user hủy hoặc vi phạm bất biến)
 ```
+
+---
+
+## 6. Các Giới Hạn Cơ Học (Mechanical Safety Limits)
+
+1. **Vòng lặp Kế hoạch (Planning Loop):** Tối đa 3 vòng. Nếu sau 3 vòng vẫn còn `BLOCKER` có bằng chứng, tự động kích hoạt `ESCALATE_TO_USER`.
+2. **Vòng lặp Sửa lỗi (Fix Loop):** Tối đa 3 vòng. Khi Tech Lead phát hiện bug hoặc local test gate trượt, Manager xác định vai trò cần sửa (Dev sửa code logic hoặc QA sửa test trong `FIX_LOOP`) và dispatch tương ứng.
+3. **Phân xử Tranh chấp (Test Dispute):** Tối đa 2 vòng. Tech Lead đưa ra Phán quyết A (Sửa Code - Dev), Phán quyết B (Sửa Test - QA) hoặc Phán quyết C (Leo thang lên Người dùng).
+4. **Điều chỉnh Contract (Amend Contract):** Tối đa 1 lần duy nhất trong toàn bộ vòng đời task.

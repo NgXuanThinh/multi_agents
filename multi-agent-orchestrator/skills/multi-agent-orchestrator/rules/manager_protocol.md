@@ -24,40 +24,35 @@
 ---
 
 ## 4. Phase 1: PRE-FLIGHT & BASELINE (After User Approval)
-1. **Non-Blocking Working Tree Check:**
-   - Run `git status --porcelain`.
+1. **Task Initialization:**
+   - Generate unique Task ID: `TASK-<yyyymmddhhmm>`.
+   - Create task folder `.agent/tasks/<task_id>/` and initialize `memory.json` and `events.log`.
+2. **Local Repository Exclude (No Tracked Dirtying):**
+   - Ensure `.agent/tasks/` is listed in `.git/info/exclude` (so `.gitignore` is not modified/dirtied).
+3. **Non-Blocking Working Tree Check:**
+   - Run `git status --porcelain :(exclude).agent/tasks/`.
    - If uncommitted files exist: **DO NOT HALT AND DO NOT FORCE COMMITS.**
-   - If the task requires a new branch for code modifications, ask the user (or record pre-existing dirty files in `memory.json -> baseline.dirty_files`) whether to:
-     - (a) Include uncommitted files in the task branch as starting state (`git add -A && git commit -m "wip: pre-task workspace state"`),
-     - (b) Stash them temporarily (`git stash push -u -m "pre-task-stash"`), or
-     - (c) Work in-place on current branch without branching.
-   - If the task is purely investigative or read-only, leave the working tree completely untouched.
-2. **Gitignore Verification:** Verify `.agent/tasks/` is in `.gitignore`. If missing, add it.
-3. **Stack Auto-Detection:**
+   - For code-changing tasks, prompt user via `ask_question`:
+     - *(a) Include uncommitted files in task branch:* Switch to `agent/<task_id>`, stage all current files, commit as `base: pre-task workspace state`, and record `base_commit = $(git rev-parse HEAD)`.
+     - *(b) Stash them temporarily:* Run `git stash push -u -m "pre-task-stash-<task_id>"`, switch to `agent/<task_id>`, and record `base_commit = $(git rev-parse HEAD)`. (Stash will be popped upon task completion or abort).
+   - If the task is purely investigative or read-only, leave the working tree untouched on the current branch.
+4. **Stack & Harness Auto-Detection:**
    - Detect manifests (`package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`).
-   - Populate `paths.src_globs`, `paths.test_globs`, and `paths.manifest_files`.
-4. **Baseline Command Discovery:**
-   - Discover `test_cmd` and `lint_cmd`.
-   - Run both once to establish `baseline.tests_passing` and record known pre-existing failures in `memory.json`.
+   - Populate `paths.src_globs`, `paths.test_globs`, `paths.contract_globs`, `paths.fixtures_globs`, and `paths.manifest_files`.
+   - Discover `test_cmd` and `lint_cmd`. Run once to record `baseline.tests_passing` and `baseline.known_failures` in `memory.json`.
 
 ---
 
 ## 5. Phase 2: SELECT_AGENTS_AND_UAC
 1. **Mandatory Interactive Agent Selection Modal:**
-   - The Manager MUST ALWAYS prompt the user via `ask_question` to explicitly select/confirm the active agent team.
-   - **Bypassing this modal is strictly forbidden**, even for investigation-only tasks.
-   - Options to present:
-     * `Standard Team (Senior Dev + Tech Lead + QA)`: Standard implementation with TDD red-to-green.
-     * `Full Team (Senior Dev + Tech Lead + QA + Researcher)`: Complex bugfix/feature with dedicated deep investigation.
-     * `Investigation Team (Researcher + Tech Lead)`: Root-cause diagnosis and Tech Lead verification; zero code changes.
-2. **Task Branch Creation (if code changes required):**
-   ```bash
-   git switch -c agent/<task_id>
-   ```
-   Record `base_commit = $(git rev-parse HEAD)`. Task ID format: `TASK-<yyyymmddhhmm>`.
-3. **UAC Formulation:** Draft `.agent/tasks/<task_id>/uac.md` with numbered testable criteria (`UAC-1`, `UAC-2`).
-   - For bugfixes: `UAC-1` MUST be the exact symptom and reproduction command.
-4. **UAC Freeze:** Hash `uac.md` via `git hash-object` and freeze.
+   - The Manager MUST prompt the user via `ask_question` to confirm the team configuration:
+     * `Standard Team (Senior Dev + Tech Lead + QA)`: Recommended. Senior Dev investigates with Web Search if needed; strict red-to-green TDD.
+     * `Full Team (Senior Dev + Tech Lead + QA + Researcher)`: Recommended for deep external package evaluation or complex reconnaissance.
+     * `Investigation Only (Root cause diagnosis and Tech Lead verification; zero code changes)`.
+2. **UAC Formulation & Freeze:**
+   - Draft `.agent/tasks/<task_id>/uac.md` with numbered testable criteria (`UAC-1`, `UAC-2`). For bugfixes, `UAC-1` is the exact reproduction command.
+   - Hash `uac.md` via `git hash-object` and freeze.
+   - *Amendment Path:* If requirements evolve, a user-approved `uac_addendum.md` is appended, hashed, and logged to `events.log`.
 
 ---
 
@@ -65,28 +60,31 @@
 Bifurcated based on selected `research_mode`:
 ### Route A: Investigator (Bugfix, Internal Feature, Refactor, or "Why" inquiries)
 1. **Investigation Step:**
-   - **Owner:** Researcher (or Tech Lead if Researcher is disabled) via `invoke_subagent`.
-   - **Tools:** Grep, LSP, `git log -S`, `git blame`, running reproduction command. Strictly **NO WEB SEARCH**.
+   - **Owner:**
+     * If `Researcher` is ON $\to$ **`Researcher`** (internal codebase trace, grep, LSP, `git log -S`, `git blame`).
+     * If `Researcher` is OFF $\to$ **`Senior Dev`** (granted **Web Search Access** in dispatch prompt to consult documentation, known library bugs, and error traces; strictly read-only on repository files).
    - **Output:** `.agent/tasks/<task_id>/root_cause_r1.md` documenting:
-     * Symptom & reproduction command.
+     * Symptom & reproduction input / command.
      * Root cause (`file:line` and call path).
      * Evidence (log lines, failing output, blame commit).
      * Blast radius (callers and affected files from grep/LSP).
      * Fix options (max 2, risk assessment).
-     * Regression test specification.
+     * Observed vs expected behavior (Senior Dev NEVER writes test plans; QA designs test specifications).
      * Confidence level (`HIGH`, `MEDIUM`, `LOW`).
      * `interface_change` flag (`true` or `false`).
+     * `needs_external_dependency` flag (`true` or `false`).
+   - If an external package is requested (`DEP_REQUEST`), Manager pauses Route A, enables `Researcher` in Route B to audit the package, and requests user approval before proceeding.
 2. **Mandatory Tech Lead Investigation Review:**
    - **Owner:** `Tech Lead` (via `invoke_subagent`, Model: `'pro'`).
    - **Duty:** Tech Lead audits `root_cause_r1.md` against actual repository code. Verifies that cited `file:line` locations exist, reproduction logic is valid, and the proposed fix does not cause regressions.
    - **Output:** `.agent/tasks/<task_id>/review_investigation_r1.md` with explicit verdict (`APPROVED` or `BLOCKER` with counter-evidence).
 3. **Presentation to User:**
-   - Present the verified root cause and Tech Lead's critique summary to the user.
-   - If the task was Investigation Only, prompt the user whether to proceed with Senior Dev & QA to implement the fix.
+   - Present verified root cause and Tech Lead's critique summary to the user.
+   - If task was `Investigation Only`, task transitions to `DONE_INVESTIGATION`, or user may upgrade to `Standard Team` to implement the fix.
 
 ### Route B: Tech Evaluator (New or Upgraded Dependency)
 - **Owner:** Researcher with web search enabled, scoped strictly to the named package.
-- **Output:** `.agent/tasks/<task_id>/research_r<N>.md` with ROI table: necessity ($< 50$ LOC native check), maintenance, license, CVE count, bundle size.
+- **Output:** `.agent/tasks/<task_id>/research_r<N>.md` with ROI table: necessity check (< 50 LOC native check), maintenance, license, CVE count, bundle size.
 - **Tech Lead Review:** Devil's Advocate critique (`review_research_r<N>.md`).
 - **USER_RESEARCH_APPROVAL:** Present debate summary with artifact paths and hashes. Require explicit User approval before advancing.
 - **Loop Cap:** 3 rounds. Unresolved blockers $\to$ `ESCALATE_TO_USER`.
@@ -110,12 +108,12 @@ Bifurcated based on selected `research_mode`:
 
 ## 9. Phase 6: PLANNING_LOOP (Cap 3 Rounds)
 Sequential drafting inside each round:
-1. `DEV_PLAN_DRAFT` (Senior Dev): `dev_plan_r<N>.md` focusing strictly on code architecture, components, signatures, and file list (must match `src_globs`). Senior Dev NEVER writes test plans.
-2. `TESTER_PLAN_DRAFT` (QA): `test_plan_r<N>.md` authored exclusively by QA, detailing UAC test matrix, boundary/negative cases, file list (must match `test_globs`), and tags (`new` vs `characterization`).
+1. `DEV_PLAN_DRAFT` (Senior Dev): `dev_plan_r<N>.md` focusing strictly on code architecture, components, signatures, and file list (divided into `Modify` and `Create`). Senior Dev NEVER writes test plans.
+2. `TESTER_PLAN_DRAFT` (QA): `test_plan_r<N>.md` authored exclusively by QA, detailing UAC test matrix, boundary/negative cases, file list (match `paths.test_globs`), fixtures (match `paths.fixtures_globs`), and tags (`new` vs `characterization`).
 3. `PLAN_REVIEW` (Tech Lead): `review_planning_r<N>.md` auditing both Dev's code plan and QA's test plan with evidence-backed issues.
 4. `PLAN_TRIAGE` (Manager):
    - Blockers require verifiable evidence per [Evidence Rule](./evidence_rule.md).
-   - Run Reference Check (Section 5 of Git Guard Rule).
+   - Run Reference Check per Section 6 of Git Guard Rule (`Modify` must exist in git; `Create` must not exist).
    - If contract stubs are flawed, trigger `AMEND_CONTRACT`.
 
 ---
@@ -128,18 +126,20 @@ Sequential drafting inside each round:
 
 ## 11. Phase 8: TEST_AUTHORING, RED_CHECK, TEST_FREEZE
 - **Owner:** QA exclusively. Senior Dev NEVER authors or touches test files.
-- Write tests matching `test_globs`. Tag each `new` or `characterization`.
-- Run native red-check per [Dynamic Harness Rule](./dynamic_harness_rule.md).
+- Write tests matching `paths.test_globs` and fixtures matching `paths.fixtures_globs`. Tag each `new` or `characterization`.
+- Output test reports strictly to `.agent/tasks/<task_id>/reports/`. Subagents are forbidden from modifying repo root files.
+- Run native red-check per [Dynamic Harness Rule](./dynamic_harness_rule.md). Stubs returning/throwing `NOT_IMPLEMENTED_STUB` are valid red for `new` tests.
 - Commit: `git commit -m "test(qa): add red tests"`.
 - Tag: `tests-frozen-<task_id>`.
 
 ---
 
 ## 12. Phase 9: IMPLEMENTATION (Senior Dev)
-- Implement code strictly within `src_globs`.
+- Implement code strictly within `paths.src_globs`.
+- Verify syntax and build with `lint_cmd` or compiler with zero errors before submitting.
 - Run frozen tests until all pass green.
 - If a test expectation is wrong, Dev CANNOT modify tests directly; Dev files entry in `disputes.md` to trigger [Test Dispute Protocol](./dispute_protocol.md).
-- Run mutation sanity check.
+- Run mutation sanity check (flip one condition, verify test fails, revert).
 - Commit: `git commit -m "feat(dev): green implementation"`.
 
 ---
@@ -147,16 +147,41 @@ Sequential drafting inside each round:
 ## 13. Phase 10: CODE_REVIEW, LOCAL_TEST_GATE, HUMAN_APPROVAL
 1. `CODE_REVIEW` (Tech Lead): Full diff of task branch against `base_commit`.
 2. `LOCAL_TEST_GATE` (Manager): Run `test_cmd` and `lint_cmd`. Compare against baseline.
-3. Failures route to `FIX_LOOP` (Cap 3). Code defects to Dev, test defects to QA, lint to Dev.
+3. Failures route to `FIX_LOOP` (Cap 3). Code defects route to Senior Dev; test defects route to QA (exempted from `tests-frozen` check, followed by red-check and re-tagging).
 4. `HUMAN_APPROVAL`: Present diff summary, test/lint results, low-risk items, budget proxies, artifact hashes.
    - Manager never pushes or merges to main branch without explicit user command.
-   - Rejection enters `FIX_LOOP` or `ABORTED`.
+   - Rejection increments `loops.human_rejection.round` (Cap 2) and routes to `FIX_LOOP`, or exits cleanly to `ABORTED`.
 
 ---
 
-## 14. Side States
+## 14. Subagent Dispatch Prompt Template
+When dispatching any role via `invoke_subagent`, the Manager formats a standardized prompt:
+```text
+You are the <Role> for task <task_id>.
+Current State: <current_state> (Round <round>)
+
+## Task Inputs & Artifacts:
+- UAC: .agent/tasks/<task_id>/uac.md (Hash: <hash>)
+- Relevant artifacts: <paths and hashes>
+- Paths: src_globs: <src_globs>, test_globs: <test_globs>
+
+## Your Role Boundaries & Constraints:
+- Allowed files to create/modify: <allow_list>
+- Repository write access: <Read-Only | src_globs only | test_globs only>
+- Git commands: FORBIDDEN (Manager handles all git staging/commit operations)
+- Web access: <DISABLED | ENABLED (scoped strictly to bug/issue detection)>
+
+## Required Deliverables:
+- Output artifact: <target_file>
+- All code claims MUST cite file_path:line_number.
+```
+
+---
+
+## 15. Side States
 - `FIX_LOOP`: Cap 3 rounds. Re-runs diff guard and test gate on each turn.
-- `TEST_DISPUTE`: Cap 2 rounds. Tech Lead arbitrates using UAC.
+- `TEST_DISPUTE`: Cap 2 rounds. Tech Lead arbitrates using UAC and base_commit check.
 - `AMEND_CONTRACT`: Cap 1 round. Dev drafts amendment, Tech Lead reviews, User approves.
-- `ESCALATE_TO_USER`: Terminal escalation state when any loop hits its cap with open blockers.
+- `ESCALATE_TO_USER`: Terminal escalation state when any loop hits its cap with open blockers or budget is exhausted.
+- `DONE_INVESTIGATION`: Clean terminal state for investigation-only tasks upon verified root cause presentation.
 - `ABORTED`: Clean exit on user abort or unrecoverable invariant failure.

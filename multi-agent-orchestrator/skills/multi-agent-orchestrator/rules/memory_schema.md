@@ -5,24 +5,25 @@ The Manager maintains `memory.json` directly using standard file editing tools:
 
 ```json
 {
-  "task_id": "TASK-202610151030",
+  "task_id": "TASK-202610191030",
   "base_commit": "e5f2a1b",
-  "branch": "agent/TASK-202610151030",
-  "task_type": "bugfix",
+  "branch": "agent/TASK-202610191030",
+  "team": "standard",
   "current_state": "SELECT_AGENTS_AND_UAC",
-  "execution_preset": "bugfix",
   "agents": {
-    "required": ["senior_dev", "tech_lead"],
-    "enabled_optional": ["qa"],
+    "required": ["senior_dev", "tech_lead", "qa"],
+    "enabled_optional": [],
     "disabled_optional": ["researcher"],
     "selection_locked": false
   },
   "research_mode": "investigator",
   "needs_external_dependency": false,
-  "interface_change": null,
+  "interface_change": false,
   "paths": {
-    "src_globs": ["src/**", "!**/*.test.*"],
+    "src_globs": ["src/**", ":(exclude)**/*.test.*"],
     "test_globs": ["tests/**", "**/*.test.*"],
+    "contract_globs": ["src/contracts/**", "src/interfaces/**"],
+    "fixtures_globs": ["tests/fixtures/**", "tests/__mocks__/**"],
     "shared_config_globs": [],
     "manifest_files": ["package.json"]
   },
@@ -32,7 +33,8 @@ The Manager maintains `memory.json` directly using standard file editing tools:
   },
   "baseline": {
     "tests_passing": true,
-    "known_failures": []
+    "known_failures": [],
+    "dirty_files": []
   },
   "loops": {
     "investigation":   { "round": 0, "cap": 1 },
@@ -40,7 +42,8 @@ The Manager maintains `memory.json` directly using standard file editing tools:
     "planning":        { "round": 0, "cap": 3 },
     "fix":             { "round": 0, "cap": 3 },
     "test_dispute":    { "round": 0, "cap": 2 },
-    "amend_contract":  { "round": 0, "cap": 1 }
+    "amend_contract":  { "round": 0, "cap": 1 },
+    "human_rejection": { "round": 0, "cap": 2 }
   },
   "artifacts": {
     "uac": { "path": "uac.md", "hash": "a1b2c3d4..." }
@@ -49,24 +52,30 @@ The Manager maintains `memory.json` directly using standard file editing tools:
   "files_read": [],
   "open_blockers": [],
   "budget": {
-    "max_subagent_calls": 30,
+    "max_subagent_calls": 25,
     "calls_used": 0,
     "est_tokens_used": 0,
-    "started_at": "2026-10-15T15:00:00Z",
+    "started_at": "2026-10-19T10:00:00Z",
     "wall_clock_limit_min": 120
   }
 }
 ```
 
 ## 2. Update Invariants
-1. **Loop Counters:**
-   - Changing `current_state` NEVER resets any loop counter.
-   - A loop counter resets to `0` ONLY when that loop is entered from outside it, never on re-entry from its own revision cycle.
-   - A loop counter increments exactly once per Tech Lead review of that loop.
-2. **Artifact Integrity:**
-   - Every artifact written updates `artifacts` with its `git hash-object` value.
+1. **Loop Counters (Strict Monotonicity):**
+   - Loop counters are strictly monotonic per loop across the task lifecycle.
+   - Initialized to `0` when task memory is created. A counter is **NEVER reset** back to 0 or 1 on state changes or re-entries.
+   - Increments exactly once per completed round/review of that loop.
+   - When any loop counter reaches its `cap` with unresolved blockers, the pipeline immediately transitions to `ESCALATE_TO_USER`.
+2. **Artifact Integrity & Hashing:**
+   - Every completed artifact updates `artifacts` with its `git hash-object` value.
    - Any mismatch between an on-disk artifact hash and `memory.json` marks the artifact as tampered or stale.
-3. **Event Logging:**
+3. **Artifact Ownership & Protection:**
+   - `memory.json`, `events.log`, `env_profile.md`, and `uac.md` are **strictly Manager-owned**. Subagents are forbidden from modifying them.
+   - Subagents write strictly to their designated allow-list artifacts within `.agent/tasks/<task_id>/`.
+4. **Budget Guard:**
+   - If `calls_used >= max_subagent_calls` or wall clock time expires, the Manager terminates the loop and transitions to `ESCALATE_TO_USER`.
+5. **Event Logging:**
    - Every state transition appends one line to `.agent/tasks/<task_id>/events.log` (`<timestamp> | <from_state> -> <to_state> | <reason>`).
-4. **Grounding Trace:**
-   - `files_read` records every file path any subagent reports reading.
+6. **Grounding Trace:**
+   - `files_read` records every file path any subagent reports reading, serving as an audit check for reference validation.

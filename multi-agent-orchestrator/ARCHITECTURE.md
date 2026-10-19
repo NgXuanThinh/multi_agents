@@ -42,8 +42,8 @@ graph TB
 | Role | Classification | Core Responsibility | Permitted File Boundary | Forbidden Actions |
 | :--- | :--- | :--- | :--- | :--- |
 | **`Manager`** | Host Session | Pipeline coordination, state tracking, git guards, baseline test runner. | Manifests in `DEP_SETUP` only; `.agent/tasks/**`. | **STRICTLY FORBIDDEN** from viewing application source code directly, debugging, or writing code. |
-| **`Senior Dev`** | **Mandatory** | Implementation planning (`dev_plan_r<N>.md`), interface contracts, production code. | `paths.src_globs`, interface stubs. | **STRICTLY FORBIDDEN from writing tests or test plans.** Senior Dev is NOT a tester. |
-| **`QA Engineer`** | **Mandatory** | Test planning (`test_plan_r<N>.md`), test fixtures, regression tests, red-check execution. | `paths.test_globs`, test harnesses. | **STRICTLY FORBIDDEN from writing or modifying production code** in `paths.src_globs`. |
+| **`Senior Dev`** | **Mandatory** | Implementation planning (`dev_plan_r<N>.md`), interface contracts, production code. Assumes codebase investigation (with Web Search access) if Researcher is absent. | `paths.src_globs`, interface stubs. | **STRICTLY FORBIDDEN from writing tests or test plans.** Senior Dev is NOT a tester. |
+| **`QA Engineer`** | **Mandatory** | Test planning (`test_plan_r<N>.md`), test fixtures, regression tests, red-check execution. | `paths.test_globs`, test harnesses, `paths.fixtures_globs`. | **STRICTLY FORBIDDEN from writing or modifying production code** in `paths.src_globs`. |
 | **`Tech Lead`** | **Mandatory** | Adversarial critic, dual-plan audit, investigation audit, dispute arbitrator. | `.agent/tasks/**` (Review artifacts only). | **STRICTLY FORBIDDEN** from modifying repository code files. All blockers require file:line evidence. |
 | **`Researcher`** | **Optional** | Internal codebase root-cause analysis (Investigator) or external package survey (Evaluator). | `.agent/tasks/**` (Research artifacts only). | Internal mode: strictly NO web access. External mode: scoped strictly to package. |
 
@@ -72,21 +72,27 @@ sequenceDiagram
     %% Phase 1 & 2: Preflight & Agent Selection
     rect rgb(255, 250, 240)
     Note over Mgr, Lead: PHASE 1 & 2: PRE-FLIGHT & AGENT SELECTION
-    Mgr->>Mgr: Non-blocking git check & stack detection
+    Mgr->>Mgr: Non-blocking git check & stack detection (.git/info/exclude)
     Mgr->>User: Interactive Agent Selection Modal (ask_question)
-    User->>Mgr: Confirms Agent Configuration (e.g. Standard, Full, or Investigation)
+    User->>Mgr: Confirms Agent Configuration (Standard Team, Full Team, or Investigation Only)
     Mgr->>Mgr: Create branch agent/<task_id> & freeze uac.md
     end
 
     %% Phase 3: Research / Investigation
     rect rgb(245, 255, 250)
     Note over Mgr, Lead: PHASE 3: RESEARCH & INVESTIGATION
-    Mgr->>Res: Dispatch Researcher (Codebase trace / grep / blame)
-    Res-->>Mgr: root_cause_r1.md
+    alt Researcher Enabled (Full Team)
+        Mgr->>Res: Dispatch Researcher (Codebase trace / grep / blame, Web OFF)
+        Res-->>Mgr: root_cause_r1.md
+    else Researcher Disabled (Standard Team)
+        Mgr->>Dev: Dispatch Senior Dev with Web Access (Error search, bug tracker, codebase)
+        Dev-->>Mgr: root_cause_r1.md
+    end
     Mgr->>Lead: Dispatch Tech Lead to audit investigation
     Lead-->>Mgr: review_investigation_r1.md (Evidence verified)
     Mgr->>User: Present verified root cause findings
     end
+
 
     %% Phase 6 & 7: Planning Loop
     rect rgb(255, 245, 245)
@@ -205,4 +211,4 @@ stateDiagram-v2
 2. **Attribution & Rollback (Git Guard):** Every turn produces a discrete commit (`git commit -m "<role>:<state>:r<round>"`). Diff boundaries are checked against globs; any boundary violation triggers an immediate `git reset --hard HEAD~1` rollback.
 3. **No Code / Test Overlap:** Senior Dev cannot modify test globs; QA cannot modify src globs.
 4. **Evidence-Backed Criticism:** The Tech Lead cannot block a plan or diff on speculation; every `BLOCKER` must cite concrete `file:line`, CVE IDs, or reproduction commands.
-5. **Two-Stage Investigation:** Every root-cause report drafted by the Researcher must be independently verified and audited by the Tech Lead before being accepted.
+5. **Two-Stage Investigation:** Every root-cause report drafted by the Researcher (or Senior Dev with Web Access when Researcher is OFF) must be independently verified and audited by the Tech Lead before being accepted.

@@ -9,44 +9,43 @@
 | **Optional** | `Researcher` | **Reconnaissance:** External technology research or deep codebase root-cause investigation. |
 | **Always On** | `Manager` | **Dispatcher & Guard:** Host session coordinator, state tracking, git diff guard. NEVER inspects code. |
 
-## 2. Presets
-| Preset | Active Agents | Description |
+## 2. Team Configurations
+| Configuration | Active Agents | Description |
 | :--- | :--- | :--- |
-| **`Standard Code Change`** | Senior Dev, Tech Lead, QA | Default for all bugfixes, features, refactors (strict TDD red-to-green). |
-| **`Deep Investigation`** | Senior Dev, Tech Lead, QA + Researcher (Investigator) | Complex bugs needing deep codebase log/blame traces before planning. |
-| **`External Dependency`** | Senior Dev, Tech Lead, QA + Researcher (Tech Evaluator) | New or upgraded external libraries requiring CVE/license audits. |
-| **`Investigation Only`** | Researcher (or Tech Lead) | Pure root-cause analysis (`root_cause_r1.md`), zero code changes. |
+| **`Standard Team`** | Senior Dev, Tech Lead, QA | Default for all bugfixes, features, and refactors. If an investigation is needed, Senior Dev investigates with Web Search enabled. Strict TDD red-to-green. |
+| **`Full Team`** | Senior Dev, Tech Lead, QA + Researcher | For tasks requiring deep technology evaluation, external package audits, or multi-round research. |
+| **`Investigation Only`** | Researcher + Tech Lead (or Dev + Tech Lead) | Pure root-cause analysis (`root_cause_r1.md`) and Tech Lead audit (`review_investigation_r1.md`), zero repository code modifications. |
 
-## 3. Absorption Rules (Only Researcher Can Be Skipped)
+## 3. Absorption Rules (When Researcher is Absent)
 Because `Senior Dev`, `Tech Lead`, and `QA` form the non-negotiable core, **neither Senior Dev nor QA can ever be skipped or absorb each other's duties**. Senior Dev NEVER writes tests, and QA NEVER writes production code.
 
 | Skipped Agent | Covered By | Mandatory Invariant Rules | What the User Loses |
 | :--- | :--- | :--- | :--- |
-| **Researcher** | `Tech Lead` | Tech Lead writes codebase Root Cause Report (`root_cause_r1.md`). Strictly no web access. | Multi-round web surveys of external packages. |
+| **`Researcher`** | `Senior Dev` | Senior Dev investigates root cause and writes `root_cause_r1.md`. **Senior Dev receives Web Search access** during this phase to look up documentation, known library bugs, and error traces. Senior Dev is strictly read-only on the repository and records symptom, reproduction input, and observed vs expected behavior (Dev NEVER writes test plans; QA designs tests). Tech Lead independently audits the findings. | Multi-round third-party package evaluations (new package adoption requires `DEP_REQUEST` to add Researcher). |
 
 ## 4. Researcher Operational Modes (When Enabled)
 When enabled, the Researcher operates in one of two modes:
 1. **`Investigator` Mode (Bugfix, Internal Feature, Refactor):**
-   - Codebase analysis only. **Zero web search**.
+   - Codebase analysis.
    - Tools: grep, LSP, `git log -S`, `git blame`, error log inspection.
-   - Deliverable: `root_cause_r1.md` (root cause, blast radius, regression test criteria).
+   - Deliverable: `root_cause_r1.md` (root cause, blast radius, reproduction input, symptom).
 2. **`Tech Evaluator` Mode (New or Upgraded Dependency):**
    - Web search enabled, scoped to the approved library/topic.
-   - Deliverable: `research_r<N>.md` with ROI table, $< 50$ LOC necessity check, license, and CVE audit.
+   - Deliverable: `research_r<N>.md` with ROI table, necessity check (< 50 LOC native), license, and CVE audit.
 
 ## 5. Agent Selection via Explicit User Confirmation (No Keyword Guessing)
-- **Zero Automatic Guessing:** The Manager MUST NOT attempt to deduce the preset or agents based on keyword regexes. Automatic keyword matching causes misclassifications.
+- **Zero Automatic Guessing:** The Manager MUST NOT attempt to deduce the team based on keyword regexes. Automatic keyword matching causes misclassifications.
 - **Direct Consultation:** In Phase 2, the Manager confirms agent configuration with the user via `ask_question`. `Senior Dev`, `Tech Lead`, and `QA` are always active for code modifications; the only toggle is whether to include `Researcher`.
-- The user selects the desired team configuration explicitly.
 
 ## 6. Interactive Selection Modal
 Manager invokes `ask_question` with options:
-1. "Standard Team (Senior Dev + Tech Lead + QA) [Recommended for code changes]"
-2. "Full Team (Senior Dev + Tech Lead + QA + Researcher) [Recommended for complex investigations or new dependencies]"
-3. "Investigation Only (Researcher/Lead analyzes root cause first; no code changes yet)"
+1. "Standard Team (Senior Dev + Tech Lead + QA) [Recommended: Dev investigates with Web Search if needed; strict TDD]"
+2. "Full Team (Senior Dev + Tech Lead + QA + Researcher) [Recommended for third-party package surveys or deep research]"
+3. "Investigation Only (Root cause diagnosis and Tech Lead verification; no code modifications)"
 
 ## 7. Lifecycle Rules
 - Selection is **locked** at `USER_PLAN_APPROVAL`. Later changes require explicit user re-approval.
-- Adding Researcher mid-task is allowed (e.g., turning on Researcher after `DEP_REQUEST`). Log to `events.log`.
+- Adding Researcher mid-task is allowed (e.g., when Dev triggers `DEP_REQUEST` for an external package). Log to `events.log`.
 - Removing an agent after its first phase has started is strictly forbidden.
 - Any attempt to disable Senior Dev, Tech Lead, or QA on a code modification task is rejected.
+- For `Investigation Only` tasks, upon completion of the Tech Lead audit, the task reaches `DONE_INVESTIGATION` or the user may explicitly upgrade to `Standard Team` to proceed with implementation.
