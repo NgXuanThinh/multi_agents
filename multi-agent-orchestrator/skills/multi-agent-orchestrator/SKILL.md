@@ -45,8 +45,9 @@ PHASE 2: SELECT_AGENTS_AND_UAC
   ▼
 PHASE 3: RESEARCH & INVESTIGATION
   │   - If Researcher enabled (Full Team):
-  │       - Investigator route:   INVESTIGATION (Researcher) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
+  │       - Investigator route:   INVESTIGATION (Researcher with Web Access) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
   │       - Tech Evaluator route: RESEARCH_LOOP (Researcher) -> research_r<N>.md -> Lead Review -> USER_RESEARCH_APPROVAL
+
   │   - If Researcher disabled (Standard Team):
   │       - Senior Dev investigates (granted Web Access) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
   ▼

@@ -61,18 +61,19 @@ Bifurcated based on selected `research_mode`:
 ### Route A: Investigator (Bugfix, Internal Feature, Refactor, or "Why" inquiries)
 1. **Investigation Step:**
    - **Owner:**
-     * If `Researcher` is ON $\to$ **`Researcher`** (internal codebase trace, grep, LSP, `git log -S`, `git blame`).
+     * If `Researcher` is ON $\to$ **`Researcher`** (internal codebase trace, grep, LSP, `git log -S`, `git blame`, plus **Web Search Access** for error signatures, runtime exceptions, framework docs, and public issue trackers; strictly read-only on repository files).
      * If `Researcher` is OFF $\to$ **`Senior Dev`** (granted **Web Search Access** in dispatch prompt to consult documentation, known library bugs, and error traces; strictly read-only on repository files).
    - **Output:** `.agent/tasks/<task_id>/root_cause_r1.md` documenting:
      * Symptom & reproduction input / command.
      * Root cause (`file:line` and call path).
-     * Evidence (log lines, failing output, blame commit).
+     * Evidence (log lines, failing output, blame commit, or official doc/issue citations).
      * Blast radius (callers and affected files from grep/LSP).
      * Fix options (max 2, risk assessment).
      * Observed vs expected behavior (Senior Dev NEVER writes test plans; QA designs test specifications).
      * Confidence level (`HIGH`, `MEDIUM`, `LOW`).
      * `interface_change` flag (`true` or `false`).
      * `needs_external_dependency` flag (`true` or `false`).
+
    - If an external package is requested (`DEP_REQUEST`), Manager pauses Route A, enables `Researcher` in Route B to audit the package, and requests user approval before proceeding.
 2. **Mandatory Tech Lead Investigation Review:**
    - **Owner:** `Tech Lead` (via `invoke_subagent`, Model: `'pro'`).

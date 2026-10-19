@@ -45,7 +45,7 @@ graph TB
 | **`Senior Dev`** | **Mandatory** | Implementation planning (`dev_plan_r<N>.md`), interface contracts, production code. Assumes codebase investigation (with Web Search access) if Researcher is absent. | `paths.src_globs`, interface stubs. | **STRICTLY FORBIDDEN from writing tests or test plans.** Senior Dev is NOT a tester. |
 | **`QA Engineer`** | **Mandatory** | Test planning (`test_plan_r<N>.md`), test fixtures, regression tests, red-check execution. | `paths.test_globs`, test harnesses, `paths.fixtures_globs`. | **STRICTLY FORBIDDEN from writing or modifying production code** in `paths.src_globs`. |
 | **`Tech Lead`** | **Mandatory** | Adversarial critic, dual-plan audit, investigation audit, dispute arbitrator. | `.agent/tasks/**` (Review artifacts only). | **STRICTLY FORBIDDEN** from modifying repository code files. All blockers require file:line evidence. |
-| **`Researcher`** | **Optional** | Internal codebase root-cause analysis (Investigator) or external package survey (Evaluator). | `.agent/tasks/**` (Research artifacts only). | Internal mode: strictly NO web access. External mode: scoped strictly to package. |
+| **`Researcher`** | **Optional** | Internal codebase root-cause analysis (Investigator) or external package survey (Evaluator). | `.agent/tasks/**` (Research artifacts only). | Web access enabled for error signatures/docs/packages (treated as untrusted data). Never modifies code or writes tests. |
 
 ---
 
@@ -82,12 +82,13 @@ sequenceDiagram
     rect rgb(245, 255, 250)
     Note over Mgr, Lead: PHASE 3: RESEARCH & INVESTIGATION
     alt Researcher Enabled (Full Team)
-        Mgr->>Res: Dispatch Researcher (Codebase trace / grep / blame, Web OFF)
+        Mgr->>Res: Dispatch Researcher (Codebase trace / blame, Web Access enabled)
         Res-->>Mgr: root_cause_r1.md
     else Researcher Disabled (Standard Team)
         Mgr->>Dev: Dispatch Senior Dev with Web Access (Error search, bug tracker, codebase)
         Dev-->>Mgr: root_cause_r1.md
     end
+
     Mgr->>Lead: Dispatch Tech Lead to audit investigation
     Lead-->>Mgr: review_investigation_r1.md (Evidence verified)
     Mgr->>User: Present verified root cause findings

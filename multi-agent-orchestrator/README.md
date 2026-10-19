@@ -10,7 +10,8 @@ A host-native Antigravity plugin coordinating specialized subagents (`Senior Dev
    - **`Senior Dev` (Mandatory):** Strictly responsible for code planning (`dev_plan_r<N>.md`), interfaces, and production implementation. **Senior Dev is NOT a tester and never writes tests or test plans.** When Researcher is absent, Senior Dev assumes codebase investigation duties with Web Search access.
    - **`QA` (Mandatory):** Exclusively responsible for test planning (`test_plan_r<N>.md`), test fixtures, regression tests, and red-check execution.
    - **`Tech Lead` (Mandatory):** Adversarial critic, evidence auditor, and dispute arbitrator between Dev and QA.
-   - **`Researcher` (Only Optional Agent):** Internal codebase root cause reconnaissance (Investigator) or third-party package evaluation (Tech Evaluator).
+   - **`Researcher`** (Only Optional Agent): Internal codebase root cause reconnaissance (Investigator) or third-party package evaluation (Tech Evaluator) with Web Search enabled for error signatures, official docs, and packages.
+
 2. **Phase 0 Requirements Verification Gate:**
    - Zero tool calls, zero git changes before restating problem understanding, scope, and receiving explicit user approval.
 3. **Mechanical Anti-Hallucination Reference Check:**

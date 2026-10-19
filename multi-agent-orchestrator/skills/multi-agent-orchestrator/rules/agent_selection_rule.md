@@ -26,12 +26,14 @@ Because `Senior Dev`, `Tech Lead`, and `QA` form the non-negotiable core, **neit
 ## 4. Researcher Operational Modes (When Enabled)
 When enabled, the Researcher operates in one of two modes:
 1. **`Investigator` Mode (Bugfix, Internal Feature, Refactor):**
-   - Codebase analysis.
-   - Tools: grep, LSP, `git log -S`, `git blame`, error log inspection.
-   - Deliverable: `root_cause_r1.md` (root cause, blast radius, reproduction input, symptom).
+   - Codebase analysis, runtime error traces, framework documentation, and public issue trackers.
+   - Web Search: **ENABLED** for researching error signatures, runtime exceptions, official API docs, and public bug/issue trackers.
+   - Tools: search_web, read_url, grep, LSP, `git log -S`, `git blame`, error log inspection.
+   - Deliverable: `root_cause_r1.md` (root cause, blast radius, reproduction input, symptom, observed vs expected behavior).
 2. **`Tech Evaluator` Mode (New or Upgraded Dependency):**
    - Web search enabled, scoped to the approved library/topic.
    - Deliverable: `research_r<N>.md` with ROI table, necessity check (< 50 LOC native), license, and CVE audit.
+
 
 ## 5. Agent Selection via Explicit User Confirmation (No Keyword Guessing)
 - **Zero Automatic Guessing:** The Manager MUST NOT attempt to deduce the team based on keyword regexes. Automatic keyword matching causes misclassifications.

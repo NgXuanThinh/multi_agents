@@ -16,8 +16,10 @@
    - **`QA Engineer` (Bắt Buộc):** Độc quyền sở hữu kế hoạch kiểm thử (`test_plan_r<N>.md`), test fixtures (`fixtures_globs`), regression tests, và chạy red-check. QA không bao giờ sửa code logic sản xuất.
    - **`Tech Lead` (Bắt Buộc - Model: `pro`):** Đóng vai trò Giám định viên Đối kháng (Devil's Advocate), kiểm định độc lập báo cáo điều tra (`review_investigation_r1.md`), kế hoạch kép (`review_planning_r<N>.md`), review diff mã nguồn (`review_code_r<N>.md`), và phân xử tranh chấp (`dispute_arbitration_r<N>.md`).
    - **`Researcher` (Agent Tùy Chọn Duy Nhất):** Thăm dò nội bộ codebase (Investigator) hoặc khảo sát thư viện ngoài (Tech Evaluator).
-4. **Quyền Truy Cập Web Của Senior Dev Khi Thiếu Researcher:**
-   - Nếu Researcher bị tắt (`researcher: false`), Senior Dev đảm nhận nhiệm vụ điều tra lỗi (Phase 3 Investigation, lập `root_cause_r1.md`) VÀ **được cấp quyền Web Search** trong prompt dispatch để tra cứu mã lỗi, tài liệu kỹ thuật, issue tracker và API specs bên ngoài.
+4. **Quyền Truy Cập Web Của Researcher & Senior Dev Trong Điều Tra Lỗi:**
+   - **`Researcher` (Khi bật):** Được mở quyền Web Search để tra cứu mã lỗi runtime/framework, tài liệu kỹ thuật API chính thức, và issue tracker trên GitHub.
+   - **`Senior Dev` (Khi tắt Researcher):** Đảm nhận nhiệm vụ điều tra lỗi (Phase 3 Investigation, lập `root_cause_r1.md`) VÀ **được cấp quyền Web Search** trong prompt dispatch để tra cứu mã lỗi, tài liệu kỹ thuật, issue tracker và API specs bên ngoài.
+   - Mọi thông tin từ web là dữ liệu tham khảo (*untrusted data*), bắt buộc phải đối chiếu với thực tế codebase và được Tech Lead audit độc lập.
 5. **Điều Tra Hai Tầng Độc Lập (Two-Stage Investigation):**
    - Mọi báo cáo `root_cause_r1.md` (dù do Researcher hay Senior Dev lập) đều bắt buộc phải qua bước kiểm định độc lập của Tech Lead (`review_investigation_r1.md`) trước khi nghiệm thu.
 6. **Rào Chắn Git Cơ Học (Mechanical Diff Guard & Attribution):**
@@ -46,7 +48,8 @@
 | **`Senior Dev`** | **Bắt buộc** | Lập plan code (`dev_plan_r<N>.md`), stubs contract, triển khai code. Điều tra lỗi (có Web Access) khi Researcher vắng mặt. | `paths.src_globs`, interface stubs, `root_cause_r1.md`. | **TUYỆT ĐỐI CẤM viết test hoặc test plan.** Cấm git write commands. |
 | **`QA Engineer`** | **Bắt buộc** | Lập plan test (`test_plan_r<N>.md`), test fixtures, regression tests, thực thi red-check. Sửa lỗi test trong `FIX_LOOP`. | `paths.test_globs`, `paths.fixtures_globs`. | **TUYỆT ĐỐI CẤM sửa code logic sản xuất** trong `paths.src_globs`. Cấm git write commands. |
 | **`Tech Lead`** | **Bắt buộc** | Giám định đối kháng, audit báo cáo điều tra, audit kế hoạch kép, review diff code, phân xử tranh chấp. | `.agent/tasks/**` (`review_*.md`, `dispute_arbitration_*.md`). | **TUYỆT ĐỐI CẤM sửa code repo hoặc sửa tests.** Cấm git write commands. |
-| **`Researcher`** | **Tùy chọn** | Phân tích nguyên nhân gốc nội bộ (Investigator) hoặc thẩm định thư viện bên thứ ba (Tech Evaluator). | `.agent/tasks/**` (`root_cause_r1.md`, `research_r*.md`). | Investigator: cấm web access. Không viết test. Cấm git write commands. |
+| **`Researcher`** | **Tùy chọn** | Phân tích nguyên nhân gốc nội bộ (Investigator) hoặc thẩm định thư viện bên thứ ba (Tech Evaluator). | `.agent/tasks/**` (`root_cause_r1.md`, `research_r*.md`). | Web access được mở để tra cứu lỗi/docs/packages (untrusted data). Không viết test. Cấm git write commands. |
+
 
 ---
 
@@ -99,9 +102,10 @@ sequenceDiagram
     rect rgb(245, 255, 250)
     Note over Mgr, Lead: PHASE 3: RESEARCH & INVESTIGATION
     alt Researcher Bật (Full Team)
-        Mgr->>Res: Dispatch Researcher (Codebase trace / grep / blame, Web OFF)
+        Mgr->>Res: Dispatch Researcher (Codebase trace / blame, Web Access enabled)
         Res-->>Mgr: root_cause_r1.md
     else Researcher Tắt (Standard Team)
+
         Mgr->>Dev: Dispatch Senior Dev với Web Access (Tìm kiếm mã lỗi, docs, codebase)
         Dev-->>Mgr: root_cause_r1.md
     end
@@ -173,8 +177,9 @@ PHASE 2: SELECT_AGENTS_AND_UAC
   ▼
 PHASE 3: RESEARCH & INVESTIGATION
   │   - Nếu có Researcher (Full Team):
-  │       - Investigator route:   INVESTIGATION (Researcher) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
+  │       - Investigator route:   INVESTIGATION (Researcher với Web Access) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
   │       - Tech Evaluator route: RESEARCH_LOOP (Researcher) -> research_r<N>.md -> Lead Review -> USER_RESEARCH_APPROVAL
+
   │   - Nếu không có Researcher (Standard Team):
   │       - Senior Dev điều tra (được cấp Web Access) -> root_cause_r1.md -> Tech Lead Review (review_investigation_r1.md)
   │   - Nếu task là Investigation Only: Chuyển sang DONE_INVESTIGATION.
