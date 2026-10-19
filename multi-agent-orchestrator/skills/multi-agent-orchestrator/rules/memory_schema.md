@@ -16,7 +16,14 @@ The Manager maintains `memory.json` directly using standard file editing tools:
     "disabled_optional": ["researcher"],
     "selection_locked": false
   },
+  "subagents": {
+    "senior_dev": null,
+    "tech_lead": null,
+    "qa": null,
+    "researcher": null
+  },
   "research_mode": "investigator",
+
   "needs_external_dependency": false,
   "interface_change": false,
   "paths": {
@@ -79,3 +86,7 @@ The Manager maintains `memory.json` directly using standard file editing tools:
    - Every state transition appends one line to `.agent/tasks/<task_id>/events.log` (`<timestamp> | <from_state> -> <to_state> | <reason>`).
 6. **Grounding Trace:**
    - `files_read` records every file path any subagent reports reading, serving as an audit check for reference validation.
+7. **Subagent Session Tracking & Reuse:**
+   - When core subagents are launched via `invoke_subagent` in Phase 2, their returned `conversationId` strings are recorded in `subagents` (e.g. `subagents.senior_dev = "conv-uuid"`).
+   - All subsequent rounds and phases MUST reuse these active conversation IDs via `send_message` rather than invoking new subagents. This maintains cognitive memory, prevents context amnesia, and conserves token budget.
+

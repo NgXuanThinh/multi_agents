@@ -46,8 +46,10 @@ Manager invokes `ask_question` with options:
 3. "Investigation Only (Root cause diagnosis and Tech Lead verification; no code modifications)"
 
 ## 7. Lifecycle Rules
+- **Single Spawn Gate & Conversation Reuse:** Once the team configuration is confirmed in Phase 2, the subagents are spawned via `invoke_subagent` **exactly once**. Their `conversationId`s are stored in `memory.json.subagents`. All subsequent phases, reviews, and loops reuse these exact conversations via `send_message`. Spawning redundant subagents for already-active roles is strictly forbidden.
 - Selection is **locked** at `USER_PLAN_APPROVAL`. Later changes require explicit user re-approval.
 - Adding Researcher mid-task is allowed (e.g., when Dev triggers `DEP_REQUEST` for an external package). Log to `events.log`.
 - Removing an agent after its first phase has started is strictly forbidden.
 - Any attempt to disable Senior Dev, Tech Lead, or QA on a code modification task is rejected.
 - For `Investigation Only` tasks, upon completion of the Tech Lead audit, the task reaches `DONE_INVESTIGATION` or the user may explicitly upgrade to `Standard Team` to proceed with implementation.
+

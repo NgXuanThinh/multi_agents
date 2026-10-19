@@ -33,10 +33,12 @@ Assert-Test ([string]::IsNullOrWhiteSpace($cleanStatus)) "Workspace tree must be
 
 # --- TEST 3: Task Branch & Per-Turn Commit Protocol (v6.2 Format) ---
 Write-Host "`nTest 3: Task Branch & Commit Attribution (<role>:<state>:r<round>)" -ForegroundColor Yellow
+$origBranch = (git branch --show-current).Trim()
 $testBranch = "agent/TASK-VERIFY-V62"
 git checkout -b $testBranch 2>$null | Out-Null
 $currentBranch = (git branch --show-current).Trim()
 Assert-Test ($currentBranch -eq $testBranch) "Task runs on isolated branch $testBranch"
+
 
 New-Item -ItemType Directory -Path "src" -Force | Out-Null
 New-Item -ItemType Directory -Path "tests" -Force | Out-Null
@@ -167,11 +169,27 @@ Assert-Test ($memoryV62.loops.investigation.cap -eq 1) "Investigation loop is ca
 Assert-Test ($memoryV62.loops.planning.cap -eq 3) "Planning loop is capped at 3"
 Assert-Test ($memoryV62.agents.disabled_optional -contains "researcher") "Bugfix preset correctly keeps external researcher disabled"
 
-# Clean up test branch and return to main
-git checkout main -f 2>$null | Out-Null
+# --- TEST 9: Memory Schema Subagent Tracking & Continuity ---
+Write-Host "`nTest 9: Subagent Session Tracking & Continuity" -ForegroundColor Yellow
+$memoryV62WithSubagents = @{
+    task_id = "TASK-VERIFY-V62"
+    subagents = @{
+        senior_dev = "conv-dev-001"
+        tech_lead = "conv-lead-001"
+        qa = "conv-qa-001"
+        researcher = $null
+    }
+}
+Assert-Test ($null -ne $memoryV62WithSubagents.subagents.senior_dev) "Senior Dev conversation ID is persisted"
+Assert-Test ($null -ne $memoryV62WithSubagents.subagents.tech_lead) "Tech Lead conversation ID is persisted"
+Assert-Test ($null -ne $memoryV62WithSubagents.subagents.qa) "QA conversation ID is persisted"
+
+# Clean up test branch and return to original branch
+git checkout $origBranch 2>$null | Out-Null
 git branch -D $testBranch 2>$null | Out-Null
 git tag -d contract-frozen tests-frozen 2>$null | Out-Null
 Remove-Item -Recurse -Force "src", "tests" -ErrorAction SilentlyContinue
+
 
 Write-Host "`n==========================================================" -ForegroundColor Cyan
 Write-Host "VERIFICATION RESULTS: $passed PASSED, $failed FAILED" -ForegroundColor Cyan

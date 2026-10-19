@@ -37,8 +37,13 @@
 9. **Kiểm Thử Red-to-Green Tất Định (Dynamic Harness & Red-Check):**
    - Test mới bắt buộc thất bại (assertion failure hoặc `NOT_IMPLEMENTED_STUB` sentinel) trước khi code được triển khai.
    - Sau khi red-check thành công, Manager đóng băng test suite bằng git tag `tests-frozen-<task_id>`.
+10. **Tái Sử Dụng Hội Thoại Subagent (Cognitive Continuity via `send_message`):**
+    - Các Subagents cốt lõi (`Senior Dev`, `Tech Lead`, `QA`) chỉ được sinh ra (`invoke_subagent`) **đúng 1 lần** tại Phase 2. Toàn bộ các Phase sau, review, fix loop và dispute bắt buộc phải gửi chỉ thị tiếp nối bằng `send_message`. Tuyệt đối không sinh thêm subagent mới để chống mất trí nhớ ngữ cảnh (context amnesia) và chống lãng phí token.
+11. **Bắt Buộc Trình Bày Trước Hộp Thoại (Zero Empty Dialogs):**
+    - Nghiêm cấm bật modal `ask_question` với text rỗng. Tại Phase 0 (Xác nhận yêu cầu), Phase 7 (Duyệt kế hoạch kép) và Phase 10 (Nghiệm thu merge), Manager bắt buộc phải in toàn bộ bản tóm tắt phân tích/kế hoạch dưới dạng Markdown đầy đủ trên màn hình chat trước khi yêu cầu người dùng xác nhận.
 
 ---
+
 
 ## 2. Ma Trận Vai Trò & Ranh Giới Tệp Tin (Role Boundary Matrix)
 

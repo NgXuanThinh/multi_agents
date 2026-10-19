@@ -29,11 +29,12 @@ graph TB
     User <-->|"1. /multi-agent-orchestrator\n2. Requirements Approval\n3. Agent Selection\n4. Plan Approval\n5. Final Approval"| Manager
     Manager <--> Memory
     Manager --> GitGuard
-    Manager -->|"invoke_subagent"| Lead
-    Manager -->|"invoke_subagent"| Dev
-    Manager -->|"invoke_subagent"| QA
-    Manager -->|"invoke_subagent (Optional)"| Researcher
+    Manager -->|"1. invoke_subagent (Spawn once in Phase 2)\n2. send_message (Reused across Phases 3-10)"| Lead
+    Manager -->|"1. invoke_subagent (Spawn once in Phase 2)\n2. send_message (Reused across Phases 3-10)"| Dev
+    Manager -->|"1. invoke_subagent (Spawn once in Phase 2)\n2. send_message (Reused across Phases 3-10)"| QA
+    Manager -->|"invoke_subagent / send_message (Optional)"| Researcher
 ```
+
 
 ---
 
@@ -213,3 +214,6 @@ stateDiagram-v2
 3. **No Code / Test Overlap:** Senior Dev cannot modify test globs; QA cannot modify src globs.
 4. **Evidence-Backed Criticism:** The Tech Lead cannot block a plan or diff on speculation; every `BLOCKER` must cite concrete `file:line`, CVE IDs, or reproduction commands.
 5. **Two-Stage Investigation:** Every root-cause report drafted by the Researcher (or Senior Dev with Web Access when Researcher is OFF) must be independently verified and audited by the Tech Lead before being accepted.
+6. **Single Spawn & Cognitive Continuity:** Subagents are spawned once in Phase 2; all subsequent phases, reviews, and test runs reuse the existing subagent conversations via `send_message` to eliminate context amnesia and excessive token consumption.
+7. **Pre-Modal Briefing Invariant:** The Manager is strictly forbidden from triggering `ask_question` with empty or incomplete content; full markdown explanations and comparison tables must always accompany approval dialogs.
+

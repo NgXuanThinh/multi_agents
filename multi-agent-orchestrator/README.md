@@ -20,8 +20,13 @@ A host-native Antigravity plugin coordinating specialized subagents (`Senior Dev
    - Tech Lead `BLOCKER`s must cite concrete `file:line`, CVE IDs, or reproduction commands. Speculative claims or over-engineering are non-blocking `ADVISORY` / `LOW_RISK`.
 5. **Side States with Defined Caps:**
    - `FIX_LOOP` (cap 3), `TEST_DISPUTE` (cap 2), `AMEND_CONTRACT` (cap 1), `ESCALATE_TO_USER`, and `ABORTED`.
+6. **Subagent Cognitive Continuity & Reuse:**
+   - Core subagents are spawned once in Phase 2 and reused across all subsequent phases using `send_message`. Eliminates token waste and context amnesia (only 3 core agents active).
+7. **Zero-Empty-Content Pre-Modal Briefings:**
+   - Dialogs (`ask_question`) cannot be called with empty text; full Markdown briefings (problem breakdown in Phase 0, plan comparison tables in Phase 7) are always rendered in visible chat before requesting approval.
 
 ---
+
 
 ## Installation
 
