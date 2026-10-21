@@ -82,8 +82,58 @@ $passDialogs = ($emptyAskQuestionCount -eq 0 -and $totalAskQuestionCount -gt 0)
 
 if ($passSubagents -and $passDialogs) {
     Write-Host "[SUCCESS] Session passed all architecture invariants! Cognitive continuity and briefing rules verified." -ForegroundColor Green
-    exit 0
 } else {
     Write-Host "[NOTICE] Review flagged items above." -ForegroundColor Yellow
-    exit 0
 }
+
+# --- TOKEN USAGE AUDIT ---
+Write-Host "`n--- TOKEN CONSUMPTION BREAKDOWN ---" -ForegroundColor Cyan
+$subagentsDir = "C:\Users\ThinhNguyen\.gemini\antigravity\brain\$ConversationId\.system_generated\subagents"
+$allSessions = [ordered]@{ "Manager" = $ConversationId }
+
+if (Test-Path $subagentsDir) {
+    Get-ChildItem -Path $subagentsDir -Filter "*.json" | ForEach-Object {
+        try {
+            $meta = Get-Content $_.FullName -Raw | ConvertFrom-Json
+            $roleName = "$($meta.subagentDescriptor.role)"
+            $allSessions[$roleName] = $meta.conversationId
+        } catch {}
+    }
+}
+
+$tokenSummary = @()
+$grandTotal = 0
+
+foreach ($pair in $allSessions.GetEnumerator()) {
+    $role = $pair.Key
+    $cid = $pair.Value
+    $tpath = "C:\Users\ThinhNguyen\.gemini\antigravity\brain\$cid\.system_generated\logs\transcript.jsonl"
+    
+    if (Test-Path $tpath) {
+        $inTok = 0; $outTok = 0; $cacheTok = 0; $steps = 0
+        Get-Content $tpath | ForEach-Object {
+            if ($_ -match '"type":"PLANNER_RESPONSE"') {
+                $obj = $_ | ConvertFrom-Json
+                $inTok += $obj.input_tokens
+                $outTok += $obj.output_tokens
+                if ($obj.cache_read_tokens) { $cacheTok += $obj.cache_read_tokens }
+                $steps++
+            }
+        }
+        $tot = $inTok + $outTok
+        $grandTotal += $tot
+        $tokenSummary += [PSCustomObject]@{
+            Role = $role
+            Steps = $steps
+            Input = $inTok
+            Output = $outTok
+            CacheRead = $cacheTok
+            Total = $tot
+        }
+    }
+}
+
+$tokenSummary | Format-Table -AutoSize
+Write-Host ("GRAND TOTAL TOKENS: {0:N0}" -f $grandTotal) -ForegroundColor Yellow
+Write-Host "==========================================================" -ForegroundColor Cyan
+

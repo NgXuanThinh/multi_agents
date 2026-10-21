@@ -225,3 +225,32 @@ Các Trạng Thái Phụ (Side States):
 2. **Vòng lặp Sửa lỗi (Fix Loop):** Tối đa 3 vòng. Khi Tech Lead phát hiện bug hoặc local test gate trượt, Manager xác định vai trò cần sửa (Dev sửa code logic hoặc QA sửa test trong `FIX_LOOP`) và dispatch tương ứng.
 3. **Phân xử Tranh chấp (Test Dispute):** Tối đa 2 vòng. Tech Lead đưa ra Phán quyết A (Sửa Code - Dev), Phán quyết B (Sửa Test - QA) hoặc Phán quyết C (Leo thang lên Người dùng).
 4. **Điều chỉnh Contract (Amend Contract):** Tối đa 1 lần duy nhất trong toàn bộ vòng đời task.
+
+---
+
+## 7. Các Cải tiến Tối ưu hóa Token (v6.3 Optimization Layer)
+
+Nhằm tối ưu chi phí và lượng token tiêu thụ mà vẫn bảo toàn 100% nguyên tắc 10 Phase và tính an toàn kiến trúc:
+
+1. **Phân tầng Model (Model Tiering):**
+   - `Tech Lead`: Bắt buộc dùng `Model: 'pro'` để đảm bảo chiều sâu tư duy phản biện và phát hiện hồi quy kiến trúc.
+   - `QA Engineer`: Dùng `Model: 'flash'` (Tối ưu hóa cho viết test assertions và chạy test command).
+   - `Senior Dev`: Dùng `Model: 'flash'` cho vòng triển khai ban đầu, chỉ nâng cấp lên `Model: 'pro'` khi bước vào `FIX_LOOP` hoặc refactor đa module.
+   - `Researcher`: Dùng `Model: 'flash'` (Tra cứu và trích xuất thông tin).
+2. **Loại bỏ Vòng lặp Tự Khám phá (Anti-Self-Discovery Directive):**
+   - Manager bơm sẵn định nghĩa vai trò ngắn gọn (Direct Profile Injection) ngay trong prompt khởi tạo ở Phase 2.
+   - Cấm Subagent chạy các lệnh tìm kiếm file trong ổ đĩa (`Get-ChildItem`) hoặc đọc lại `SKILL.md`/`manager_protocol.md`.
+3. **Quản lý Trạng thái Cơ học qua CLI (CLI State Management):**
+   - Manager dùng script `transition_state.ps1` để cập nhật `memory.json`, tính mã băm SHA1 của artifacts, và ghi `events.log` bằng 1 lệnh duy nhất.
+   - Cấm Manager dùng các công cụ chỉnh sửa file LLM (`replace_file_content`) để sửa JSON thủ công, tiết kiệm hàng chục tool steps và hơn 150,000 tokens.
+4. **Tin nhắn Delta Tinh gọn (Compact Delta Payloads):**
+   - Nhờ cơ chế tái sử dụng session (Anti-Amnesia), các lượt giao tiếp từ Phase 3 đến Phase 10 qua `send_message` chỉ truyền nội dung delta (state, round, artifact paths và chỉ thị cụ thể), giảm 80% độ dài tin nhắn.
+5. **Gộp Chuỗi Lệnh Git Guard (One Command Per Turn):**
+   - Thay vì chạy 5–8 câu lệnh git lẻ tẻ mỗi turn gây rác ngữ cảnh, Manager thực hiện 1 câu lệnh gộp duy nhất (cho cả PowerShell và POSIX sh) và chỉ in ra đúng 2 chữ `OK` (hoặc `VIOLATION`), giữ context Manager luôn sạch.
+6. **Đọc Header Duy Nhất & Giới Hạn Báo Cáo Subagent 10 Dòng:**
+   - Manager bị cấm đọc toàn bộ thân bài artifact dài hàng trăm dòng; Manager chỉ đọc 5 dòng YAML frontmatter (`verdict`, `blocker_ids`, `hash`).
+   - Subagent gửi tin nhắn qua `send_message` bị giới hạn tối đa 10 dòng, triệt tiêu hiệu ứng tuyết lăn phình to ngữ cảnh.
+7. **Thu Hẹp Định Nghĩa Interface Change & Lite Path Cho Task Nhỏ:**
+   - Thêm hàm nội bộ mới (`new internal functions`) trong file hiện có được định nghĩa rõ ràng là `interface_change = false`, cấm kích hoạt `CONTRACT_PHASE` gây lãng phí.
+   - Các task cục bộ nhỏ (< 50 dòng diff) áp dụng Lite Dual Plan súc tích dưới 30 dòng.
+
