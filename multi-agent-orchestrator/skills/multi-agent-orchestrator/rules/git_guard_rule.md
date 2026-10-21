@@ -1,4 +1,4 @@
-# Git Branch & Per-Role Mechanical Boundary Guard Rule (v6.2)
+# Git Branch & Per-Role Mechanical Boundary Guard Rule (v6.3)
 
 ## 1. Objective
 Deterministically enforce file boundaries and prevent hallucinations across subagent roles using native Git CLI.
@@ -8,21 +8,45 @@ Prior to the first subagent turn, if uncommitted files were included, the Manage
 
 ### A. Read-Only Turns (Researcher, Tech Lead, Senior Dev during `INVESTIGATION`)
 - Subagents in these states write strictly to `.agent/tasks/<task_id>/` artifacts.
-- The Manager **does NOT execute git commit** (avoiding empty commits).
-- The Manager verifies that tracked repository files remain untouched:
-  ```bash
-  git status --porcelain :(exclude).agent/tasks/
-  ```
-  If non-empty, a tracked file was improperly modified $\to$ immediate rollback via `git checkout -- .` and turn rejection.
+- The Manager **does not execute git commit** (avoiding empty commits).
+- **Single Chained Verification Command (Prints ONLY 'OK' or 'VIOLATION'):**
+  - **Windows PowerShell:**
+    ```powershell
+    $dirty = (git status --porcelain ":(exclude).agent/tasks/"); if ($dirty) { "VIOLATION: repo modified: $dirty" } else { "OK" }
+    ```
+  - **POSIX sh / macOS / Linux:**
+    ```sh
+    DIRTY=$(git status --porcelain ":(exclude).agent/tasks/"); [ -z "$DIRTY" ] && echo OK || echo "VIOLATION: repo modified: $DIRTY"
+    ```
 
 ### B. Modifying Turns (Senior Dev `IMPLEMENTATION`/`CONTRACT`, QA `TEST_AUTHORING`, or `FIX` turns)
-- The Manager stages and commits:
-  ```bash
-  git add -A
-  git commit -m "<role>:<state>:r<round>"
-  git diff --name-only HEAD~1 HEAD
+Run a single chained command that performs the commit, verifies no extra commits occurred, and checks that forbidden pathspecs were not touched. The command prints ONLY `OK` or `VIOLATION <paths>`.
+
+> [!TIP]
+> Execute as a single-line command (semicolon-separated). Do **NOT** wrap in PowerShell here-strings (`@" ... "@`), which are error-prone due to indentation sensitivity.
+
+**Windows PowerShell Examples:**
+- **For Senior Dev (forbidden: tests):**
+  ```powershell
+  $H0 = (git rev-parse HEAD); git add -A; git commit -q --allow-empty -m "dev:impl:r1"; if ((git rev-parse HEAD~1) -ne $H0) { "VIOLATION: extra commits" } else { $bad = (git diff --name-only HEAD~1 HEAD -- ":(glob)tests/**"); if ($bad) { "VIOLATION: $bad" } else { "OK" } }
   ```
-- Each commit strictly isolates one role's work relative to `HEAD~1`.
+- **For QA Engineer (forbidden: source code):**
+  ```powershell
+  $H0 = (git rev-parse HEAD); git add -A; git commit -q --allow-empty -m "qa:tests:r1"; if ((git rev-parse HEAD~1) -ne $H0) { "VIOLATION: extra commits" } else { $bad = (git diff --name-only HEAD~1 HEAD -- ":(glob)src/**"); if ($bad) { "VIOLATION: $bad" } else { "OK" } }
+  ```
+
+**POSIX sh / macOS / Linux Examples:**
+- **For Senior Dev:**
+  ```sh
+  H0=$(git rev-parse HEAD); git add -A; git commit -q --allow-empty -m "dev:impl:r1"; [ "$(git rev-parse HEAD~1)" = "$H0" ] || echo "VIOLATION: extra commits"; BAD=$(git diff --name-only HEAD~1 HEAD -- ':(glob)tests/**'); [ -z "$BAD" ] && echo OK || echo "VIOLATION: $BAD"
+  ```
+- **For QA Engineer:**
+  ```sh
+  H0=$(git rev-parse HEAD); git add -A; git commit -q --allow-empty -m "qa:tests:r1"; [ "$(git rev-parse HEAD~1)" = "$H0" ] || echo "VIOLATION: extra commits"; BAD=$(git diff --name-only HEAD~1 HEAD -- ':(glob)src/**'); [ -z "$BAD" ] && echo OK || echo "VIOLATION: $BAD"
+  ```
+
+- If the output is `OK`, Manager immediately advances to the next step with **zero context bloat**.
+- If output starts with `VIOLATION:`, Manager triggers automatic rollback per Section 7.
 
 ## 3. Role Path Matrix
 | Role | Permitted Repository Modifications | Strictly Forbidden Paths |

@@ -216,4 +216,11 @@ stateDiagram-v2
 5. **Two-Stage Investigation:** Every root-cause report drafted by the Researcher (or Senior Dev with Web Access when Researcher is OFF) must be independently verified and audited by the Tech Lead before being accepted.
 6. **Single Spawn & Cognitive Continuity:** Subagents are spawned once in Phase 2; all subsequent phases, reviews, and test runs reuse the existing subagent conversations via `send_message` to eliminate context amnesia and excessive token consumption.
 7. **Pre-Modal Briefing Invariant:** The Manager is strictly forbidden from triggering `ask_question` with empty or incomplete content; full markdown explanations and comparison tables must always accompany approval dialogs.
+8. **CLI State Automation:** All state machine transitions, SHA1 artifact hashing, and event logs are performed atomically via `transition_state.ps1`, eliminating manual LLM JSON editing turns.
+9. **Model Tiering Architecture:** Tech Lead operates on `Model: 'pro'` for adversarial criticism, while QA and Senior Dev run on `Model: 'flash'` to maximize speed and cost efficiency.
+10. **Direct Profile Injection (Zero Discovery Bloat):** Subagent roles are injected directly during Phase 2 spawn with an explicit anti-discovery constraint, preventing subagents from wasting turns searching files for profiles.
+11. **Single Chained Guard Per Turn (Zero Noise):** Executes commit, diff, and boundary checks in one single chained command per turn, returning ONLY `OK` or `VIOLATION` to eliminate 5–8 turns and avoid terminal bloat.
+12. **Header-Only Artifact Inspection & 10-Line Output Cap:** Manager reads only frontmatter headers (`verdict`, `blocker_ids`, `hash`), while subagents return 10 lines or fewer via `send_message`, preventing context compounding.
+13. **Narrowed Interface Change & Lite Path:** Adding internal/private functions is strictly `interface_change = false`, completely skipping `CONTRACT_PHASE`. Scoped tasks use compact dual plans.
+
 

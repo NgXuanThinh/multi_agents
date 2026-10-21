@@ -53,3 +53,16 @@ Manager invokes `ask_question` with options:
 - Any attempt to disable Senior Dev, Tech Lead, or QA on a code modification task is rejected.
 - For `Investigation Only` tasks, upon completion of the Tech Lead audit, the task reaches `DONE_INVESTIGATION` or the user may explicitly upgrade to `Standard Team` to proceed with implementation.
 
+## 8. Model Tiering Specification (Cost & Token Efficiency)
+To prevent token waste and reduce operational costs without sacrificing quality:
+- **`Tech Lead` (Devil's Advocate):** MUST use `Model: "pro"`. Deep reasoning, architectural rigor, and regression detection require the most capable model.
+- **`Senior Dev` (Code Author):** Defaults to `Model: "flash"`. Fast, accurate for well-defined implementations and file edits. If entering `FIX_LOOP` or if the task involves complex cross-module refactoring, Manager may escalate Senior Dev to `Model: "pro"`.
+- **`QA Engineer` (Test Engineer):** Uses `Model: "flash"`. Unit test generation, assertion writing, and test runner execution are high-precision, low-cost tasks optimal for Flash.
+- **`Researcher` (Reconnaissance):** Uses `Model: "flash"`. Information retrieval, search queries, and documentation extraction.
+
+## 9. Direct Profile Injection (Zero File-Search Overhead)
+- **Direct Role Injection:** When calling `invoke_subagent` in Phase 2, inject a concise, self-contained summary of the agent's role and boundaries directly into their `Prompt`.
+- **Immediate Task Execution:** Subagents proceed immediately to their technical tasks using the instructions and context in their prompt, without searching for external profile markdown files or rules.
+
+
+

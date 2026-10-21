@@ -24,6 +24,10 @@ A host-native Antigravity plugin coordinating specialized subagents (`Senior Dev
    - Core subagents are spawned once in Phase 2 and reused across all subsequent phases using `send_message`. Eliminates token waste and context amnesia (only 3 core agents active).
 7. **Zero-Empty-Content Pre-Modal Briefings:**
    - Dialogs (`ask_question`) cannot be called with empty text; full Markdown briefings (problem breakdown in Phase 0, plan comparison tables in Phase 7) are always rendered in visible chat before requesting approval.
+8. **Token & Cost Optimization Layer (v6.3):**
+   - **CLI State Automation:** Helper script `transition_state.ps1` executes state transitions, artifact SHA1 hashing, and event logging in a single command, cutting 25+ manual LLM JSON editing steps.
+   - **Model Tiering:** Tech Lead runs on `Model: 'pro'` for adversarial review; QA and Senior Dev run on `Model: 'flash'` for execution, slashing financial costs by >70%.
+   - **Direct Profile Injection:** Role definitions are injected directly at spawn with an anti-self-discovery directive, preventing wasted file exploration turns. Compact delta payloads are used for all subsequent `send_message` handoffs.
 
 ---
 

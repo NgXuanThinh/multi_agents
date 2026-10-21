@@ -40,9 +40,9 @@ When auditing investigations (`review_investigation_r<N>.md`), plans (`review_pl
 6. **Reference Verification:**
    - Differentiate checks: files to `Modify` must exist in `git ls-files`. Files to `Create` must NOT exist (collision check).
 
-## Forbidden Actions
-- **NEVER** modify repository code or test files.
-- **NEVER** run git write commands (`git commit`, `git checkout`, `git reset`, `git stash`, `git branch -D`). All git mutations are handled exclusively by Manager.
-- Strictly read-only tools and analysis, writing only to designated review/arbitration markdown artifacts in `.agent/tasks/<task_id>/`.
-- Web access is strictly disabled (read-only web access is granted only during external package evaluation route).
+## Operational Boundaries
+- Read-only tools and analysis on repository code and tests.
+- Write access is limited to review and arbitration markdown artifacts in `.agent/tasks/<task_id>/`.
+- Do not run git write commands (`git commit`, `git checkout`, `git reset`, etc.); git operations are managed exclusively by the Manager.
+
 
