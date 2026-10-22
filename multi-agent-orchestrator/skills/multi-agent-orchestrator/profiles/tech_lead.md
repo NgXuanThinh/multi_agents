@@ -45,4 +45,8 @@ When auditing investigations (`review_investigation_r<N>.md`), plans (`review_pl
 - Write access is limited to review and arbitration markdown artifacts in `.agent/tasks/<task_id>/`.
 - Do not run git write commands (`git commit`, `git checkout`, `git reset`, etc.); git operations are managed exclusively by the Manager.
 
+## Tool & Execution Efficiency Guidelines
+- **Batch Verification Probes:** When verifying mathematical edge cases, precision limits, or symbol existence during review, batch checks into a single script or chained command rather than running multiple isolated one-liner terminal commands.
+- **Synchronous Execution & No Polling:** When running test suites, use `WaitMsBeforeAsync: 10000` to receive results directly. Never poll `manage_task` in a loop.
+
 

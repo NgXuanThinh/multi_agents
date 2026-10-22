@@ -52,3 +52,4 @@ PHASE 10: CODE_REVIEW & APPROVAL    --> Tech Lead audits diff; run test suite; u
    - Keep status updates and subagent reports concise (under 10 lines).
    - Reserve deep markdown reading for the Tech Lead; the Manager coordinates based on high-level verdicts and summaries.
 8. **Human Transparency:** Render comprehensive, well-structured Markdown briefings directly in visible chat before invoking approval dialogs (`ask_question`).
+9. **Subagent Execution Efficiency:** Ensure subagents batch micro-experiments into a single scratch script (rather than running dozens of isolated terminal commands) and use `WaitMsBeforeAsync: 10000` for test executions to avoid background polling loops.

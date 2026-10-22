@@ -51,23 +51,33 @@ Goal: Swiftly prepare a safe task branch and establish baseline test health with
 ---
 
 ## 5. Phase 2: SELECT_AGENTS_AND_UAC
-1. **Team Selection Modal:**
-   - Present the 3 team configurations via `ask_question`:
+1. **Render Team Configuration Briefing (Chat Output):**
+   Render a clear briefing directly in visible chat before calling `ask_question`:
+   ```markdown
+   ### 👥 Phase 2: Team Selection Briefing
+   - **Task Nature:** <Brief summary of work>
+   - **Recommended Team:** `Standard Team (Senior Dev + Tech Lead + QA)`
+   - **Reasoning:** <Why this configuration is optimal>
+   ```
+2. **Team Selection Modal:**
+   In the same turn, present the 3 configurations via `ask_question`:
      * `Standard Team (Senior Dev + Tech Lead + QA)`: Recommended for standard features, bugfixes, and refactors. Senior Dev investigates with Web Search if needed; strict TDD.
      * `Full Team (Senior Dev + Tech Lead + QA + Researcher)`: For external package surveys or deep reconnaissance.
      * `Investigation Only`: Root cause analysis and Tech Lead audit; zero code modifications.
-2. **Task Storage & UAC:**
+3. **Task Storage & UAC:**
    - Draft `.agent/tasks/<task_id>/uac.md` with numbered testable criteria.
    - Run `transition_state.ps1` with `-Init` to initialize task state:
      ```powershell
      powershell -ExecutionPolicy Bypass -File <plugin_path>/scripts/transition_state.ps1 -TaskId <task_id> -Init -State "SELECT_AGENTS_AND_UAC" -Artifacts @(".agent/tasks/<task_id>/uac.md")
      ```
-3. **Subagent Spawning (Single Spawn Gate & Model Tiering):**
+4. **Subagent Spawning (Single Spawn Gate & Model Tiering):**
    - Spawn the core team via `invoke_subagent` once:
      * `Senior Dev`: Model `'flash'`, Role `'Senior Dev'`
      * `Tech Lead`: Model `'pro'`, Role `'Tech Lead'`
      * `QA`: Model `'flash'`, Role `'QA Engineer'`
      * *(If Full Team)* `Researcher`: Model `'flash'`, Role `'Technical Researcher'`
+   - **Tool & Token Efficiency Directive:** Always inject the efficiency principles into each subagent's prompt:
+     `"Batch micro-experiments into a single scratch script. Use WaitMsBeforeAsync: 10000 for test runs. Never poll manage_task(status) in a loop."`
    - Update `memory.json.subagents` with the returned conversation IDs using `transition_state.ps1`.
    - All subsequent phases reuse these live conversations via `send_message`.
 
@@ -152,11 +162,12 @@ Sequential drafting inside each round using `send_message`:
 2. `LOCAL_TEST_GATE` (Manager): Run project test and lint commands to verify zero regressions.
 3. `HUMAN_APPROVAL`: Render a clean diff briefing, test summary, and low-risk items in visible chat.
 4. Call `ask_question` for final sign-off. Upon approval, merge task branch into main.
+5. **Post-Completion Advice:** In the final completion report, inform the user that if they wish to conduct extensive Q&A or further feature exploration, starting a new session or running `/compact` is recommended to avoid carrying the full pipeline context.
 
 ---
 
-## 14. Subagent Communication Standards
-1. **Initial Dispatch (Phase 2):** Provide task ID, role boundary summary, and UAC path.
+## 14. Subagent Communication & Efficiency Standards
+1. **Initial Dispatch (Phase 2):** Provide task ID, role boundary summary, UAC path, and execution efficiency principles (batch scratch scripts, WaitMsBeforeAsync: 10000, no polling).
 2. **Subsequent Delta Handoffs (Phases 3-10):** Send concise 3-line updates:
    ```text
    State: <current_state> (Round <round>)
@@ -165,3 +176,6 @@ Sequential drafting inside each round using `send_message`:
    Deliverable: <target file>
    ```
 3. **Subagent Reports:** Subagents return concise summaries (under 10 lines) via `send_message`. Deep technical analysis is stored in artifacts, keeping the conversation context lean and fast.
+4. **Tool Execution Efficiency:**
+   - **Batch Probing:** Subagents consolidate micro-experiments into a single scratch script (e.g. `.agent/tasks/<task_id>/scratch_probe.<ext>`) rather than running 10-20 separate one-liner terminal commands.
+   - **No Polling:** Subagents use `WaitMsBeforeAsync: 10000` when running test commands and never poll `manage_task(status)` in a loop.

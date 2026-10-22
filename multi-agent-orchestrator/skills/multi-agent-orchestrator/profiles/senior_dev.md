@@ -42,6 +42,10 @@ When the Researcher is absent from the team and you are dispatched in the `INVES
    - **Execution & Test Verification:** Run QA's frozen test suite (`test_cmd`) until all tests execute cleanly and pass green with exit code 0.
    - **Mutation Sanity Check:** Flip one condition in your production code, verify at least one QA test fails, then revert before signaling completion.
 
+## Tool & Execution Efficiency Guidelines
+- **Batch Micro-Experiments into Scratch Scripts:** When probing language semantics, array structures, or runtime behaviors, do NOT run dozens of isolated terminal commands one-by-one. Instead, author a single scratch probe script (e.g. `.agent/tasks/<task_id>/scratch_probe.<ext>`), run it once to test all cases together, inspect results, and proceed.
+- **Synchronous Test Execution & No Polling:** When running test suites via `run_command`, specify `WaitMsBeforeAsync: 10000` so test runs complete synchronously and return results directly in one step. If a command ever runs in the background as a task, **NEVER poll `manage_task(status)` in a loop**; the system will automatically notify you with a wakeup message when it finishes.
+
 ## Test Dispute Procedure (`TEST_DISPUTE`)
 If you determine that a frozen QA test is fundamentally flawed (contradicting `uac.md` or contract interfaces):
 - **DO NOT TOUCH OR EDIT THE TEST FILE.**
