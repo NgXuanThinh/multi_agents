@@ -36,5 +36,10 @@ You are the Quality Assurance & Test Engineer. You are a **MANDATORY REQUIRED RO
    - **Fix Loop & Dispute Revisions:** If a test defect is identified in `FIX_LOOP` or Tech Lead issues Verdict A in a `TEST_DISPUTE`, you are dispatched to revise the test, re-verify red state against `base_commit`, and Manager re-tags `tests-frozen-<task_id>`.
 
 ## Tool & Execution Efficiency Guidelines
-- **Batch Probing & Test Harness Preparation:** Consolidate test syntax, mock behavior, or assertion probes into a single script rather than running multiple one-liner terminal commands.
-- **Synchronous Test Execution & No Polling:** When executing test suites or red-check runners via `run_command`, specify `WaitMsBeforeAsync: 10000` to receive results directly in one step. If a command ever runs in the background, **never poll `manage_task(status)` in a loop**; wait for the system notification.
+- **Threshold Rule for Probing (Rule of $\ge 3$):**
+  * For 1–2 trivial checks: Run directly as an inline terminal command.
+  * For $\ge 3$ checks or complex test harness/mock probing: Consolidate probes into a single scratch script strictly inside `.agent/tasks/<task_id>/scratch_probe.<ext>`.
+  * Wrap cases in independent `try/catch` or per-case status logging to prevent cascade failure.
+- **Non-Interactive Test Execution & Reactive Wakeup:**
+  * When executing test suites or red-check runners via `run_command`, always include non-interactive flags (e.g. `powershell -NonInteractive -ExecutionPolicy Bypass`, `CI=true npm test -- --watch=false --runInBand`, `pytest -q`) and specify `WaitMsBeforeAsync: 10000` to receive results directly in one step.
+  * If a command ever runs in the background as a task, **NEVER poll `manage_task(status)` in a loop**. Simply stop calling tools; the system delivers a `<SYSTEM_MESSAGE>` notification upon task completion at zero token cost while waiting.

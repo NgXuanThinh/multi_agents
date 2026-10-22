@@ -61,7 +61,10 @@ To prevent token waste and reduce operational costs without sacrificing quality:
 - **`Researcher` (Reconnaissance):** Uses `Model: "flash"`. Information retrieval, search queries, and documentation extraction.
 
 ## 9. Direct Profile Injection (Zero File-Search Overhead)
-- **Direct Role & Efficiency Injection:** When calling `invoke_subagent` in Phase 2, inject a concise, self-contained summary of the agent's role, boundaries, and execution efficiency principles directly into their `Prompt` (batch micro-probes into single scratch scripts, use `WaitMsBeforeAsync: 10000` for test runs, never poll `manage_task(status)` in a loop).
+- **Direct Role & Efficiency Injection:** When calling `invoke_subagent` in Phase 2, inject a concise, self-contained summary of the agent's role, boundaries, and execution efficiency principles directly into their `Prompt`:
+  * Rule of $\ge 3$: Batch 3+ exploratory checks into a single scratch script at `.agent/tasks/<task_id>/scratch_probe.<ext>` with isolated `try/catch` per case.
+  * Always use non-interactive / CI flags and `WaitMsBeforeAsync: 10000` for test runs.
+  * Never poll `manage_task(status)` in a loop; stop calling tools and rely on reactive wakeup for background tasks.
 - **Immediate Task Execution:** Subagents proceed immediately to their technical tasks using the instructions and context in their prompt, without searching for external profile markdown files or rules.
 
 

@@ -46,7 +46,11 @@ When auditing investigations (`review_investigation_r<N>.md`), plans (`review_pl
 - Do not run git write commands (`git commit`, `git checkout`, `git reset`, etc.); git operations are managed exclusively by the Manager.
 
 ## Tool & Execution Efficiency Guidelines
-- **Batch Verification Probes:** When verifying mathematical edge cases, precision limits, or symbol existence during review, batch checks into a single script or chained command rather than running multiple isolated one-liner terminal commands.
-- **Synchronous Execution & No Polling:** When running test suites, use `WaitMsBeforeAsync: 10000` to receive results directly. Never poll `manage_task` in a loop.
+- **Threshold Rule for Probing (Rule of $\ge 3$):**
+  * For 1–2 trivial checks: Run directly as an inline terminal command.
+  * When verifying mathematical edge cases, precision limits, or symbol existence involving $\ge 3$ checks: Batch checks into a single scratch script inside `.agent/tasks/<task_id>/scratch_probe.<ext>` with independent `try/catch` per case rather than running dozens of isolated one-liner commands.
+- **Non-Interactive Execution & Reactive Wakeup:**
+  * When running test suites or verification commands, always include non-interactive flags (e.g. `powershell -NonInteractive -ExecutionPolicy Bypass`, `CI=true npm test -- --watch=false`, `pytest -q`) and use `WaitMsBeforeAsync: 10000` to receive results directly in the same turn.
+  * If a command runs in the background as a task, **NEVER poll `manage_task(status)` in a loop**. Simply stop calling tools and let the system deliver the completion wakeup notification.
 
 

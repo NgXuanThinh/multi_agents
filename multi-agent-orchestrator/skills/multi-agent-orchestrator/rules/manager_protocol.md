@@ -45,7 +45,7 @@ Goal: Swiftly prepare a safe task branch and establish baseline test health with
    - Switch to the task branch: `git checkout -b agent/<task_id>`
    - Ensure `.agent/tasks/` is excluded by appending to `.git/info/exclude`.
 2. **Fast Baseline Test:**
-   - If an existing test runner is present (e.g. `npm test`, `pytest`, `tests/math.test.ps1`), run it once to record baseline status. If greenfield or no tests exist, note it and move forward.
+   - If an existing test runner is present (e.g. `npm test`, `pytest`, `tests/math.test.ps1`), run it once using non-interactive / CI flags (e.g. `powershell -NonInteractive -ExecutionPolicy Bypass`, `CI=true npm test`, `pytest -q`) with `WaitMsBeforeAsync: 10000` to record baseline status. If greenfield or no tests exist, note it and move forward.
    - Do not crawl the filesystem or search for alternate test tools. Proceed directly to Phase 2.
 
 ---
@@ -77,7 +77,7 @@ Goal: Swiftly prepare a safe task branch and establish baseline test health with
      * `QA`: Model `'flash'`, Role `'QA Engineer'`
      * *(If Full Team)* `Researcher`: Model `'flash'`, Role `'Technical Researcher'`
    - **Tool & Token Efficiency Directive:** Always inject the efficiency principles into each subagent's prompt:
-     `"Batch micro-experiments into a single scratch script. Use WaitMsBeforeAsync: 10000 for test runs. Never poll manage_task(status) in a loop."`
+     `"Rule of >=3: batch 3+ checks into single .agent/tasks/<task_id>/scratch_probe.<ext> with try/catch per case. Always use non-interactive flags and WaitMsBeforeAsync: 10000 for test runs. Never poll manage_task(status) in a loop; stop calling tools to sleep with zero token cost and wait for reactive wakeup."`
    - Update `memory.json.subagents` with the returned conversation IDs using `transition_state.ps1`.
    - All subsequent phases reuse these live conversations via `send_message`.
 
@@ -177,5 +177,5 @@ Sequential drafting inside each round using `send_message`:
    ```
 3. **Subagent Reports:** Subagents return concise summaries (under 10 lines) via `send_message`. Deep technical analysis is stored in artifacts, keeping the conversation context lean and fast.
 4. **Tool Execution Efficiency:**
-   - **Batch Probing:** Subagents consolidate micro-experiments into a single scratch script (e.g. `.agent/tasks/<task_id>/scratch_probe.<ext>`) rather than running 10-20 separate one-liner terminal commands.
-   - **No Polling:** Subagents use `WaitMsBeforeAsync: 10000` when running test commands and never poll `manage_task(status)` in a loop.
+   - **Threshold Probing (Rule of $\ge 3$):** For 1–2 simple checks, run inline terminal commands. For $\ge 3$ checks or complex data-structure/AST probes, subagents write a single scratch probe script strictly at `.agent/tasks/<task_id>/scratch_probe.<ext>` with isolated `try/catch` per case, run it once, and proceed.
+   - **Non-Interactive & No Polling:** Subagents use non-interactive / CI flags and `WaitMsBeforeAsync: 10000` when running test commands. If a command runs in the background as a task, **never poll `manage_task(status)` in a loop**; stop calling tools and wait for the system wakeup notification with zero token cost.
