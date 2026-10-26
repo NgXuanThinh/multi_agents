@@ -50,15 +50,25 @@ Goal: Parse raw user input into an objective, bounded scope contract, render it 
 ---
 
 ## 4. Phase 1: PRE-FLIGHT & BASELINE
-Goal: Swiftly prepare a safe task branch and establish baseline test health without exploratory delays.
-1. **Working Tree Safety:**
+Goal: Swiftly prepare a safe task branch and establish baseline test health within the repository without exploratory delays.
+1. **Working Tree Safety & Task Branch:**
    - Run `git status --porcelain :(exclude).agent/tasks/`.
    - If uncommitted files exist, ask the user whether to include them in the task branch or stash them.
    - Switch to the task branch: `git checkout -b agent/<task_id>`
    - Ensure `.agent/tasks/` is excluded by appending to `.git/info/exclude`.
-2. **Fast Baseline Test:**
-   - If an existing test runner is present (e.g. `npm test`, `pytest`, `tests/math.test.ps1`), run it once using non-interactive / CI flags (e.g. `powershell -NonInteractive -ExecutionPolicy Bypass`, `CI=true npm test`, `pytest -q`) with `WaitMsBeforeAsync: 10000` to record baseline status. If greenfield or no tests exist, note it and move forward.
-   - Do not crawl the filesystem or search for alternate test tools. Proceed directly to Phase 2.
+2. **Repository Baseline Test Check (In-Repo Only):**
+   - **Greenfield Fast-Path:** Check ONLY the repository directory for existing test configurations or test files:
+     * Check root for: `package.json`, `pytest.ini`, `pyproject.toml`, `Cargo.toml`, `go.mod`, or a `tests/` / `test/` directory.
+     * If the repository is empty, greenfield, or contains no test files/manifests:
+       **Record `Baseline: Greenfield (0 existing tests)` and IMMEDIATELY advance to Phase 2. Do NOT run any test commands.**
+   - **Existing Test Suite:** If and only if test files/manifests already exist in the repo:
+     * Run the project's native test command ONCE using non-interactive / CI flags (e.g. `powershell -NonInteractive -ExecutionPolicy Bypass`, `CI=true npm test`, `pytest -q`) with `WaitMsBeforeAsync: 10000`.
+     * Record passing/failing baseline status and proceed to Phase 2.
+   - **Boundary & Scope Constraints:**
+     * **Phase 1 is strictly an in-repo pre-existing test check**, NOT an environment provisioning phase.
+     * **NEVER search system drives (`C:\`, `D:\`), `PATH`, AppData, or registry** for programming languages, compilers, or runtimes (Python, Node, Conda, FFmpeg, Docker, etc.).
+     * **NEVER run runtime version probes** (`python --version`, `pytest --version`, `node --version`) if the project does not already have an established environment or test files.
+     * Dependency installation and runtime environment provisioning belong exclusively to **Phase 4 (`DEP_SETUP`)** and the implementation phase managed by subagents, never Phase 1.
 
 ---
 
