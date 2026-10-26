@@ -1,9 +1,9 @@
 # Installer script for Multi-Agent Orchestrator Antigravity Plugin
 [CmdletBinding(DefaultParameterSetName = "Project")]
 param (
-    [Parameter(ParameterSetName = "Project", Mandatory = $true, Position = 0)]
+    [Parameter(ParameterSetName = "Project", Position = 0)]
     [Alias("TargetObject", "Target", "Project")]
-    [string]$TargetProject,
+    [string]$TargetProject = ".",
 
     [Parameter(ParameterSetName = "Global", Mandatory = $true)]
     [switch]$Global,
