@@ -78,7 +78,8 @@ The Manager maintains `memory.json` atomically via the helper script `transition
    - Every completed artifact updates `artifacts` with its `git hash-object` value.
    - Any mismatch between an on-disk artifact hash and `memory.json` marks the artifact as tampered or stale.
 3. **Artifact Ownership & Protection:**
-   - `memory.json`, `events.log`, `env_profile.md`, and `uac.md` are **strictly Manager-owned**. Subagents are forbidden from modifying them.
+   - `memory.json` is **strictly Private to the Host Manager**. Subagents (`Senior Dev`, `Tech Lead`, `QA`, `Researcher`) are strictly forbidden from **reading, parsing, or modifying** `memory.json`.
+   - `events.log`, `env_profile.md`, and `uac.md` are Manager-governed. Subagents may only read `uac.md` when assigned.
    - Subagents write strictly to their designated allow-list artifacts within `.agent/tasks/<task_id>/`.
 4. **Budget Guard:**
    - If `calls_used >= max_subagent_calls` or wall clock time expires, the Manager terminates the loop and transitions to `ESCALATE_TO_USER`.

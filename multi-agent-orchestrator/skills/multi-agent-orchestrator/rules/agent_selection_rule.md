@@ -62,9 +62,10 @@ To prevent token waste and reduce operational costs without sacrificing quality:
 
 ## 9. Direct Profile Injection (Zero File-Search Overhead)
 - **Direct Role & Efficiency Injection:** When calling `invoke_subagent` in Phase 2, inject a concise, self-contained summary of the agent's role, boundaries, and execution efficiency principles directly into their `Prompt`:
-  * Rule of $\ge 3$: Batch 3+ exploratory checks into a single scratch script at `.agent/tasks/<task_id>/scratch_probe.<ext>` with isolated `try/catch` per case.
-  * Always use non-interactive / CI flags and `WaitMsBeforeAsync: 10000` for test runs.
-  * Never poll `manage_task(status)` in a loop; stop calling tools and rely on reactive wakeup for background tasks.
+  * **Private Orchestrator State:** `memory.json` is strictly private to the Manager. Subagents MUST NOT read or modify `memory.json`. Subagents work strictly from explicit input artifacts (e.g. `uac.md`) and repository files.
+  * **Container-First Execution (Docker Sandbox):** The host OS is an isolated controller (runs only `git`, `docker`, `docker compose`). NEVER execute language runtimes or binaries (`python`, `pytest`, `node`, `npm`, `ffmpeg`, compilers) directly on the host OS. All scratch probes, test executions, and builds MUST run inside Docker containers (e.g. via `docker run --rm -v ${PWD}:/app -w /app ...` or `docker compose run --rm ...`).
+  * **Rule of $\ge 3$:** Batch 3+ exploratory checks into a single scratch script at `.agent/tasks/<task_id>/scratch_probe.<ext>` with isolated `try/catch` per case, executed inside a container.
+  * **Non-Interactive & No Polling:** Always use non-interactive / CI flags and `WaitMsBeforeAsync: 10000` for test/container runs. Never poll `manage_task(status)` in a loop; stop calling tools and rely on reactive wakeup for background tasks.
 - **Immediate Task Execution:** Subagents proceed immediately to their technical tasks using the instructions and context in their prompt, without searching for external profile markdown files or rules.
 
 
