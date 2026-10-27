@@ -114,7 +114,8 @@ Goal: Swiftly prepare a safe task branch and establish baseline test health with
    - **Interface Change Rule:** An `interface_change` is `true` ONLY if existing public, exported API signatures, RPCs, CLI entry points, or published contract schemas are modified. Adding new internal functions, methods, or helper utilities within existing modules is strictly `interface_change = false`.
 2. **Tech Lead Investigation Review:**
    - Tech Lead audits `root_cause_r1.md` against repository code and operational constraints.
-   - Output: `.agent/tasks/<task_id>/review_investigation_r1.md` with verdict (`APPROVED` or `BLOCKER`).
+   - **Architectural Optimization Audit (For Broad / Greenfield Tasks):** When `Researcher` participates on open-ended or greenfield systems, Tech Lead actively scrutinizes whether the initial proposal is merely a naive monolithic shortcut. Tech Lead evaluates separation of concerns, failure isolation, and concurrency resilience, formulating the **more optimal, robust, and production-grade architectural pattern** (e.g. queue-worker decoupling, clean module boundaries).
+   - Output: `.agent/tasks/<task_id>/review_investigation_r1.md` with verdict (`APPROVED` with mandatory architectural guardrails, or `BLOCKER` if fundamentally flawed).
 3. **Mandatory User Investigation & Architecture Approval Gate:**
    - **Zero Bypass Rule:** Regardless of whether the task is a Greenfield project, Feature, Refactor, or Bugfix, the Manager MUST NOT bypass the user after Tech Lead approval.
    - **Render Briefing Directly in Visible Chat:**
