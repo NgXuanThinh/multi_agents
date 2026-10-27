@@ -92,7 +92,8 @@ sequenceDiagram
 
     Mgr->>Lead: Dispatch Tech Lead to audit investigation
     Lead-->>Mgr: review_investigation_r1.md (Evidence verified)
-    Mgr->>User: Present verified root cause findings
+    Mgr->>User: Investigation & Architecture Briefing (ask_question)
+    User->>Mgr: Confirms technical direction & architecture
     end
 
 

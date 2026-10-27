@@ -110,12 +110,30 @@ Goal: Swiftly prepare a safe task branch and establish baseline test health with
 ## 6. Phase 3: Research & Investigation Phase
 1. **Investigation:**
    - Dispatch to `Researcher` (if Full Team) or `Senior Dev` (if Standard Team, with Web Access enabled).
-   - Deliverable: `.agent/tasks/<task_id>/root_cause_r1.md` documenting symptom, root cause, blast radius, and fix options.
+   - Deliverable: `.agent/tasks/<task_id>/root_cause_r1.md` documenting symptom, root cause (for bugfixes) OR proposed technical architecture & foundation (for greenfield/features), blast radius, and fix/implementation options.
    - **Interface Change Rule:** An `interface_change` is `true` ONLY if existing public, exported API signatures, RPCs, CLI entry points, or published contract schemas are modified. Adding new internal functions, methods, or helper utilities within existing modules is strictly `interface_change = false`.
 2. **Tech Lead Investigation Review:**
-   - Tech Lead audits `root_cause_r1.md` against repository code.
+   - Tech Lead audits `root_cause_r1.md` against repository code and operational constraints.
    - Output: `.agent/tasks/<task_id>/review_investigation_r1.md` with verdict (`APPROVED` or `BLOCKER`).
-3. If task was `Investigation Only`, present findings and transition to `DONE_INVESTIGATION`.
+3. **Mandatory User Investigation & Architecture Approval Gate:**
+   - **Zero Bypass Rule:** Regardless of whether the task is a Greenfield project, Feature, Refactor, or Bugfix, the Manager MUST NOT bypass the user after Tech Lead approval.
+   - **Render Briefing Directly in Visible Chat:**
+     ```markdown
+     ### 🔬 Phase 3: Investigation & Technical Architecture Briefing
+     - **Task Nature & Target:** <Bugfix / Greenfield / Feature / Refactor>
+     - **Diagnosis / Proposed Technical Direction:** <Clear summary of root cause & fix options, OR container stack, services, pipelines, and libraries>
+     - **Blast Radius & Interfaces:** <Affected components, `interface_change: true/false`, proposed dependencies or containers>
+     - **Tech Lead Audit Verdict:** `APPROVED` (<Key guardrails or architectural notes from Tech Lead>)
+     ```
+   - **Interactive Approval Modal (`ask_question`):** In the same turn, call `ask_question`:
+     * `question`: "Do you approve these investigation findings and technical direction to proceed to planning and environment setup?"
+     * `options`:
+       - "(Recommended) Yes, approve investigation findings and technical direction to proceed"
+       - "No, I want to clarify or adjust the technical direction first"
+   - **Transitions:**
+     * If task was `Investigation Only`, present findings, obtain user confirmation, and transition to `DONE_INVESTIGATION`.
+     * Upon user approval for implementation tasks: Proceed to Phase 4 (`DEP_SETUP & CONTAINER_ENVIRONMENT`) or Phase 6 (`PLANNING_LOOP`).
+     * If user requests adjustments (e.g. splitting into multiple containers, using a different queue/library, or adjusting the root cause): re-dispatch to the investigator with user feedback before re-auditing.
 
 ---
 
