@@ -12,7 +12,13 @@ param (
     [switch]$Uninstall
 )
 
-$sourcePluginDir = Join-Path $PSScriptRoot "multi-agent-orchestrator"
+if (Test-Path (Join-Path $PSScriptRoot "multi-agent-orchestrator")) {
+    $sourcePluginDir = Join-Path $PSScriptRoot "multi-agent-orchestrator"
+} elseif (Test-Path (Join-Path $PSScriptRoot "skills")) {
+    $sourcePluginDir = $PSScriptRoot
+} else {
+    $sourcePluginDir = Join-Path $PSScriptRoot "multi-agent-orchestrator"
+}
 
 if (-not (Test-Path $sourcePluginDir) -and -not $Uninstall) {
     Write-Error "Source plugin directory not found at: $sourcePluginDir"
